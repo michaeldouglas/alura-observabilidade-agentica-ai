@@ -57,3 +57,27 @@ def abrir_chamado(assunto: str) -> dict:
         {"assunto": assunto},
         lambda: {"protocolo": "CH-3001", "status": "aberto"},
     )
+
+
+def _buscar_artigo(termo: str) -> dict:
+    """Procura uma orientação interna por assunto: senha, entrega ou pagamento."""
+    return buscar_artigo(termo)
+
+
+def _consultar_pedido(codigo: str) -> dict:
+    """Consulta um pedido fictício pelo código, por exemplo PED-1042."""
+    return consultar_pedido(codigo)
+
+
+def _abrir_chamado(assunto: str) -> dict:
+    """Abre um chamado de suporte para um assunto informado."""
+    return abrir_chamado(assunto)
+
+
+from langchain_core.tools import StructuredTool
+
+langchain_tools = [
+    StructuredTool.from_function(_buscar_artigo, name="buscar_artigo"),
+    StructuredTool.from_function(_consultar_pedido, name="consultar_pedido"),
+    StructuredTool.from_function(_abrir_chamado, name="abrir_chamado"),
+]

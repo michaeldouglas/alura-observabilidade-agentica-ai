@@ -1,50 +1,31 @@
-# Parte 1 — Observabilidade de execuções agênticas
+# Parte 1 — Observabilidade do agente com Langfuse
 
 ## Objetivo
 
-Instrumentar um agente que usa ferramentas, seguir uma execução de ponta a ponta e explicar por que uma trajetória ficou lenta, repetitiva ou falhou.
+Subir um agente real em Python, LangChain e OpenAI junto com Langfuse self-hosted e reconstruir execuções completas, desde a requisição até as chamadas de ferramentas.
 
-## Conceitos desta parte
+## Conceitos
 
-- Trace, span e contexto de correlação.
-- Spans de servidor, agente e ferramenta, com atributos e eventos.
-- Inspeção de argumentos, resultados, erros e duração no Jaeger.
-- Trajetórias corretas, chamadas redundantes e execução com erro.
-- Limites de privacidade ao decidir o que registrar.
+- Traces, spans, gerações e a diferença entre a trilha do agente e os spans HTTP.
+- Instrumentação automática de agente, chamadas ao modelo e ferramentas pelo callback do Langfuse.
+- OpenTelemetry para instrumentar a API e enviar spans ao Jaeger.
+- Inspeção de argumentos, resultados, duração e falhas das ferramentas.
+- Diagnóstico de escolhas de ferramenta, repetições e roteamento incorreto.
 
-## Subir o laboratório
+## Subir e configurar
 
-Na pasta `parte-1-observabilidade/projeto/`:
+Abra a pasta 'projeto' e siga o [guia do laboratório](projeto/README.md). O comando '.\start.ps1' inicia Langfuse, Jaeger e a API. Na primeira execução, crie usuário, organização, projeto e chaves no Langfuse. Preencha as chaves do Langfuse e a chave OpenAI em '.env'; execute o script de novo para ativar o trace do agente.
 
-```bash
-cd projeto
-docker compose up --build
-```
-
-Espere a API ficar disponível em `http://localhost:8000/health`. Abra o Jaeger em `http://localhost:16686`. Para gerar uma execução:
-
-```bash
-curl -X POST http://localhost:8000/chat \
-  -H "Content-Type: application/json" \
-  -d '{"mensagem":"Onde está o pedido PED-1042?"}'
-```
-
-No Jaeger, escolha o serviço `agente-suporte` e abra o trace criado. A API também devolve o `trace_id` para localizar a execução. Para reproduzir uma chamada redundante, envie `"cenario":"repetir_busca"` no mesmo JSON.
-
-Para parar o laboratório, use `docker compose down`. Os traces desta configuração de aula ficam em memória no Jaeger e somem quando o contêiner é removido.
+Langfuse e Jaeger mostram perspectivas complementares: Langfuse apresenta o ciclo agêntico, as gerações e as ferramentas; Jaeger apresenta a instrumentação HTTP/OTel.
 
 ## Atividades
 
-1. Compare os spans da requisição HTTP, do agente e de cada ferramenta. Desenhe a hierarquia e explique a relação pai/filho.
-2. Compare a trajetória de consulta do pedido com `repetir_busca`. Identifique a chamada duplicada e estime o custo operacional que ela adicionaria em um agente real.
-3. Faça uma chamada com um identificador de pedido inexistente. Localize o span que falhou e diferencie erro da ferramenta de erro HTTP.
-4. Adicione uma ferramenta simulada e crie um span com nome estável, argumentos úteis e um evento de resultado.
-5. Proponha campos que devem ser mascarados antes da exportação de traces. A política será aplicada na Parte 3.
-
-## LangSmith e OpenTelemetry
-
-O laboratório usa instrumentação manual com OpenTelemetry para tornar a estrutura dos spans explícita. LangSmith pode ser adicionado como destino complementar para aplicações que usam seu ecossistema; configure as credenciais localmente e nunca as inclua em commits. A evolução de bibliotecas e o registro de datasets serão retomados na Parte 2.
+1. Execute uma consulta de pedido e localize no Langfuse a geração, a ferramenta escolhida e o retorno.
+2. Compare uma consulta respondida sem ferramenta com uma que consulta o pedido. Justifique a decisão do agente.
+3. Consulte um pedido inexistente. Localize a falha, compare a observação da ferramenta com a resposta final e proponha o tratamento.
+4. Peça uma orientação de senha e depois solicite abertura de chamado. Compare o número e a ordem dos passos.
+5. Identifique dados que não devem ser registrados em ambientes reais e proponha uma política de mascaramento.
 
 ## Resultado esperado
 
-Ao terminar, você consegue reconstruir uma trajetória, encontrar a ferramenta responsável por uma falha e apontar uma chamada redundante com evidência no trace.
+A pessoa estudante consegue localizar uma execução no Langfuse, explicar a trajetória e distinguir uma falha de ferramenta de uma falha no transporte HTTP.
