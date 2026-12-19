@@ -8,7 +8,7 @@ Na pasta `parte-3-producao-confiabilidade/projeto`, copie `.env.example` para `.
 
 O Langfuse provisiona a conta, organização, projeto e chaves locais durante a inicialização. Não é necessário editar outros arquivos de ambiente nem rodar scripts externos.
 
-A cópia integrada de referência está em `projeto-final/`. Ela também sobe com um único `docker compose up --build -d` após configurar a chave OpenAI.
+O projeto integrado final está em `parte-3-producao-confiabilidade/projeto/`; essa mesma pasta é a base que chega a `main`.
 
 - API: `http://localhost:8000/docs`
 - Langfuse: `http://localhost:3000`
