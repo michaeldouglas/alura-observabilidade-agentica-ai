@@ -1,4 +1,4 @@
-param([switch]$Down, [switch]$RemoveVolumes)
+param([switch]$Down, [switch]$Evaluate, [switch]$Test, [switch]$RemoveVolumes)
 
 $ErrorActionPreference = "Stop"
 $courseRoot = Get-Item $PSScriptRoot
@@ -66,6 +66,10 @@ $arguments = @(
 if ($Down) {
     $arguments += "down"
     if ($RemoveVolumes) { $arguments += "-v" }
+} elseif ($Evaluate) {
+    $arguments += @("run", "--rm", "-e", "AGENT_MODE=mock", "agente", "python", "-m", "app.evaluate")
+} elseif ($Test) {
+    $arguments += @("run", "--rm", "-e", "AGENT_MODE=mock", "agente", "python", "-m", "pytest", "-q")
 } else {
     $arguments += @("up", "--build", "-d")
 }
@@ -78,7 +82,7 @@ try {
     Pop-Location
 }
 
-if (-not $Down) {
+if (-not ($Down -or $Evaluate -or $Test)) {
     Write-Host ""
     Write-Host "Langfuse: http://localhost:3000"
     Write-Host "API:      http://localhost:8000/docs"
