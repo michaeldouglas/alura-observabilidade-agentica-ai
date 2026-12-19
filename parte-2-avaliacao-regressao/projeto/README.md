@@ -14,7 +14,7 @@ Na pasta deste projeto, copie '.env.example' para '.env', preencha 'OPENAI_API_K
 
     .\start.ps1
 
-O script baixa o arquivo Docker Compose oficial do Langfuse v4.101.0, cria segredos locais aleatórios e inicia Langfuse, Jaeger e agente. Os dados e segredos ficam em '.runtime/' e '.env', ambos ignorados pelo Git.
+O script baixa o arquivo Docker Compose oficial do Langfuse v4.101.0, cria segredos locais aleatórios e inicia Langfuse, Jaeger e agente. O runtime compartilhado fica em .runtime/ na raiz do curso; as chaves do agente ficam no .env local, ignorado pelo Git.
 
 Na primeira inicialização, crie uma conta no Langfuse em http://localhost:3000, crie uma organização e um projeto e copie as chaves de 'Project Settings > API Keys' para 'LANGFUSE_PUBLIC_KEY' e 'LANGFUSE_SECRET_KEY' no '.env'. Rode '.\start.ps1' novamente para habilitar o envio dos traces do agente.
 
@@ -40,7 +40,7 @@ O modo padrão é 'AGENT_MODE=openai' e usa a chave OpenAI. Para testes automati
 
     .\start.ps1 -Down
 
-Isso preserva os dados do Langfuse. Para remover também o estado local, apague '.runtime/' depois de parar os contêineres. A instalação self-hosted é destinada a desenvolvimento e estudo; não configura alta disponibilidade, backups ou segurança de produção.
+Isso preserva os dados do Langfuse. Use '.\start.ps1 -Down -RemoveVolumes' para também apagar os volumes locais. A instalação self-hosted é destinada a desenvolvimento e estudo; não configura alta disponibilidade, backups ou segurança de produção.
 
 ## Avaliação e regressões (Parte 2)
 
@@ -53,3 +53,7 @@ Para rodar os testes Pytest, use:
     .\start.ps1 -Test
 
 O avaliador salva o relatório em reports/latest.json. O modo mock permite executar o dataset e o CI sem chamadas pagas. As trajetórias reais continuam visíveis no Langfuse quando o agente está em modo OpenAI.
+
+## Evolução para a Parte 3
+
+Na branch parte-3-producao-confiabilidade, o mesmo projeto acrescenta Prometheus, Grafana, alertas, custo/latência, mascaramento e exercícios de incidente. Use o guia da pasta parte-3-producao-confiabilidade para essa etapa.
