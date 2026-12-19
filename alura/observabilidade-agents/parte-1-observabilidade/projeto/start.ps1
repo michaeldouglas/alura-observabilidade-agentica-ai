@@ -2,9 +2,13 @@ param([switch]$Down, [switch]$RemoveVolumes)
 
 $ErrorActionPreference = "Stop"
 $courseRoot = Get-Item $PSScriptRoot
-while (-not (Test-Path (Join-Path $courseRoot.FullName "PLANO_DO_CURSO.md"))) {
+while ($courseRoot -and -not (
+    (Test-Path (Join-Path $courseRoot.FullName "parte-1-observabilidade")) -and
+    (Test-Path (Join-Path $courseRoot.FullName "parte-2-avaliacao-regressao")) -and
+    (Test-Path (Join-Path $courseRoot.FullName "parte-3-producao-confiabilidade"))
+)) {
     $courseRoot = $courseRoot.Parent
-    if (-not $courseRoot) { throw "Não encontrei a raiz do curso (PLANO_DO_CURSO.md)." }
+    if (-not $courseRoot) { throw "Não encontrei a raiz do curso (pastas das três partes)." }
 }
 $runtimeDir = Join-Path $courseRoot.FullName ".runtime\langfuse"
 $composeFile = Join-Path $runtimeDir "docker-compose.yml"
