@@ -10,7 +10,7 @@ As branches são cumulativas. A branch da Parte 2 já contém a Parte 1; a da Pa
 2. `parte-2-avaliacao-regressao` — dataset, avaliadores, testes e quality gate de CI.
 3. `parte-3-producao-confiabilidade` — métricas, dashboards, alertas, privacidade e resposta a incidentes.
 
-Cada pasta de parte tem seu guia e atividades. O projeto executável evolui em `projeto/` ao longo das branches.
+Cada pasta de parte contém o guia, atividades e uma cópia executável do projeto naquele estágio (`parte-N/projeto/`). A pasta `projeto/` na raiz também evolui junto com a branch atual; as cópias por parte permitem comparar e executar cada estágio mesmo depois de chegar à `main`.
 
 ## Pré-requisitos
 
@@ -22,13 +22,13 @@ Os exemplos essenciais usam respostas e ferramentas simuladas. Nenhuma chave de 
 
 ## Início rápido
 
-Na branch de uma parte, entre em `projeto/` e execute o comando descrito no README daquela etapa. O fluxo previsto é:
+Na branch de uma parte, entre na pasta `parte-N/projeto/` correspondente e execute o comando descrito no README daquela etapa. O fluxo principal é:
 
 ```bash
 docker compose up --build
 ```
 
-Os guias mostram chamadas de exemplo, telas esperadas e como parar/remover os serviços.
+Os guias mostram chamadas de exemplo, telas esperadas e como parar/remover os serviços. Cada pasta inclui seus próprios fontes, dependências e `docker-compose.yml`; não é necessário copiar arquivos entre as partes.
 
 ## Projeto integrador
 
