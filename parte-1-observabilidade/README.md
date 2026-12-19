@@ -14,7 +14,7 @@ Instrumentar um agente que usa ferramentas, seguir uma execução de ponta a pon
 
 ## Subir o laboratório
 
-Na raiz do repositório:
+Na pasta `parte-1-observabilidade/projeto/`:
 
 ```bash
 cd projeto

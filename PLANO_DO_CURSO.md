@@ -14,11 +14,11 @@ Para facilitar a reprodução, o caminho principal usa serviços locais e dados 
 
 | Branch | Pasta adicionada | Resultado da etapa |
 | --- | --- | --- |
-| `parte-1-observabilidade` | `parte-1-observabilidade/` | Agente instrumentado, traces navegáveis e diagnóstico de trajetórias |
-| `parte-2-avaliacao-regressao` | `parte-2-avaliacao-regressao/` | Dataset versionado, métricas, avaliações e gate automatizado de regressão |
-| `parte-3-producao-confiabilidade` | `parte-3-producao-confiabilidade/` | Dashboards, alertas, controles de segurança e prática de incidente/recuperação |
+| `parte-1-observabilidade` | `parte-1-observabilidade/` com `projeto/` executável | Agente instrumentado, traces navegáveis e diagnóstico de trajetórias |
+| `parte-2-avaliacao-regressao` | `parte-2-avaliacao-regressao/` com a versão evoluída de `projeto/` | Dataset versionado, métricas, avaliações e gate automatizado de regressão |
+| `parte-3-producao-confiabilidade` | `parte-3-producao-confiabilidade/` com o projeto final completo | Dashboards, alertas, controles de segurança e prática de incidente/recuperação |
 
-As branches são cumulativas: a segunda parte parte da primeira e a terceira parte parte da segunda. A integração final na `main` deixa as três pastas e o histórico da evolução disponíveis.
+As branches são cumulativas: a segunda parte parte da primeira e a terceira parte parte da segunda. Cada pasta de parte guarda uma cópia executável da aplicação naquele estágio. A pasta `projeto/` da raiz também evolui em cada branch. A integração final na `main` deixa as três versões, o projeto final e o histórico da evolução disponíveis.
 
 ## Parte 1 — Observabilidade de execuções agênticas
 
