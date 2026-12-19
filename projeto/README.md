@@ -53,3 +53,7 @@ Para rodar os testes Pytest, use:
     .\start.ps1 -Test
 
 O avaliador salva o relatório em reports/latest.json. O modo mock permite executar o dataset e o CI sem chamadas pagas. As trajetórias reais continuam visíveis no Langfuse quando o agente está em modo OpenAI.
+
+## Evolução para a Parte 3
+
+Na branch parte-3-producao-confiabilidade, o mesmo projeto acrescenta Prometheus, Grafana, alertas, custo/latência, mascaramento e exercícios de incidente. Use o guia da pasta parte-3-producao-confiabilidade para essa etapa.
