@@ -11,14 +11,14 @@ jobs:
       AGENT_MODE: mock
     defaults:
       run:
-        working-directory: alura/observabilidade-agents/projeto
+        working-directory: alura/observabilidade-agents/parte-2-avaliacao-regressao/projeto
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: alura/observabilidade-agents/projeto/requirements.txt
+          cache-dependency-path: alura/observabilidade-agents/parte-2-avaliacao-regressao/projeto/requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m app.evaluate
       - run: python -m pytest -q
