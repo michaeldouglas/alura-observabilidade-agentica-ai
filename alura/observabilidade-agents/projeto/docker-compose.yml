@@ -10,9 +10,13 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: http://langfuse-web:3000
+      AGENT_VERSION: ${AGENT_VERSION:-3.0.0}
+      PROMPT_VERSION: ${PROMPT_VERSION:-support-v1}
       OTEL_SERVICE_NAME: agente-suporte
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_TRACES_EXPORTER: otlp
+      COURSE_DEMO_INPUT_RATE_PER_MILLION: ${COURSE_DEMO_INPUT_RATE_PER_MILLION:-1.00}
+      COURSE_DEMO_OUTPUT_RATE_PER_MILLION: ${COURSE_DEMO_OUTPUT_RATE_PER_MILLION:-4.00}
     depends_on:
       - jaeger
       - langfuse-web
@@ -24,3 +28,35 @@ services:
     ports:
       - "16686:16686"
       - "4317:4317"
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9093:9090"
+    depends_on:
+      - agente
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:

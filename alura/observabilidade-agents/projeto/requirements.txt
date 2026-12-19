@@ -8,3 +8,4 @@ opentelemetry-sdk>=1.28,<2
 opentelemetry-exporter-otlp-proto-grpc>=1.28,<2
 opentelemetry-instrumentation-fastapi>=0.49b0,<1
 pytest>=8,<9
+prometheus-client>=0.20,<1

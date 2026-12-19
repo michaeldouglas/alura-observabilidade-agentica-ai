@@ -1,3 +1,7 @@
+import json
+import re
+import time
+
 from opentelemetry import trace
 
 from .telemetry import tracer
@@ -15,20 +19,46 @@ ARTICLES = {
 }
 
 
+def _mask(value):
+    if isinstance(value, dict):
+        return {key: _mask(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_mask(item) for item in value]
+    if not isinstance(value, str):
+        return value
+    value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[EMAIL]", value)
+    value = re.sub(r"PED-\d+", "PED-[REDACTED]", value, flags=re.IGNORECASE)
+    value = re.sub(r"(?<!\d)(?:\+?\d[\d .()-]{7,}\d)(?!\d)", "[PHONE]", value)
+    return value
+
+
 def _record_tool(name: str, arguments: dict, operation):
+    from .metrics import TOOL_CALLS, TOOL_DURATION
+
     with tracer.start_as_current_span(f"tool.{name}") as span:
         span.set_attribute("agent.tool.name", name)
-        span.set_attribute("agent.tool.arguments", str(arguments))
+        span.set_attribute(
+            "agent.tool.arguments", json.dumps(_mask(arguments), ensure_ascii=False)
+        )
         span.add_event("tool.started")
+        started_at = time.perf_counter()
         try:
             result = operation()
+            TOOL_CALLS.labels(tool=name, status="ok").inc()
+            TOOL_DURATION.labels(tool=name).observe(time.perf_counter() - started_at)
             span.set_attribute("agent.tool.status", "ok")
-            span.add_event("tool.completed", {"tool.result": str(result)})
+            span.add_event(
+                "tool.completed",
+                {"tool.result": json.dumps(_mask(result), ensure_ascii=False)},
+            )
             return result
         except Exception as error:
+            TOOL_CALLS.labels(tool=name, status="error").inc()
+            TOOL_DURATION.labels(tool=name).observe(time.perf_counter() - started_at)
             span.set_attribute("agent.tool.status", "error")
-            span.record_exception(error)
-            span.set_status(trace.Status(trace.StatusCode.ERROR, str(error)))
+            safe_error = str(_mask(str(error)))
+            span.record_exception(ValueError(safe_error))
+            span.set_status(trace.Status(trace.StatusCode.ERROR, safe_error))
             raise
 
 

@@ -13,7 +13,12 @@ def configure_tracing() -> None:
         return
 
     resource = Resource.create(
-        {"service.name": os.getenv("OTEL_SERVICE_NAME", "agente-suporte")}
+        {
+            "service.name": os.getenv("OTEL_SERVICE_NAME", "agente-suporte"),
+            "service.version": "3.0.0",
+            "agent.prompt.version": "support-v1",
+            "agent.tools.version": "tools-v1",
+        }
     )
     provider = TracerProvider(resource=resource)
     provider.add_span_processor(
