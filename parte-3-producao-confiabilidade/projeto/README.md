@@ -16,7 +16,7 @@ docker compose up --build -d
 
 O Compose inclui o agente, Langfuse self-hosted e seus serviços de apoio, Jaeger, Prometheus e Grafana. Langfuse cria automaticamente a conta local `aluno@curso.local` (senha `agentes-local-2026`), a organização, projeto e chaves usadas pelo agente. A primeira inicialização pode levar alguns minutos.
 
-Interfaces: API `http://localhost:8000/docs`, Langfuse `http://localhost:3000`, Jaeger `http://localhost:16686`, Prometheus `http://localhost:9093` e Grafana `http://localhost:3001` (usuário e senha locais `admin`).
+O Grafana já inicia com o datasource Prometheus e o dashboard **Agente de suporte — SLOs e custos** provisionados. Abra `http://localhost:3001` (admin / admin) e escolha a pasta “Curso de agentes”. A API, Langfuse, Jaeger e Prometheus ficam em `http://localhost:8000/docs`, `http://localhost:3000`, `http://localhost:16686` e `http://localhost:9093`. Após enviar uma solicitação ao agente, aguarde algumas coletas do Prometheus para preencher os painéis.
 
 ## Avaliação e testes
 
