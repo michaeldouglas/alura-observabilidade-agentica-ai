@@ -1,4 +1,4 @@
-param([switch]$Down, [switch]$RemoveVolumes)
+param([switch]$Down, [switch]$RemoveVolumes, [switch]$PrepareOnly)
 
 $ErrorActionPreference = "Stop"
 $courseRoot = Get-Item $PSScriptRoot
@@ -66,6 +66,12 @@ $arguments = @(
     "-f", $composeFile,
     "-f", (Join-Path $PSScriptRoot "docker-compose.yml")
 )
+
+if ($PrepareOnly) {
+    Write-Host "Preparação concluída. Na pasta projeto, execute este comando para subir a stack:"
+    Write-Host "docker compose --project-name curso-agentes --project-directory . --env-file ..\..\.runtime\langfuse\.env --env-file .env -f ..\..\.runtime\langfuse\docker-compose.yml -f docker-compose.yml up --build -d"
+    return
+}
 
 if ($Down) {
     $arguments += "down"
