@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from pydantic import BaseModel, Field
@@ -22,8 +24,14 @@ def health():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+    request_id = str(uuid4())
     with tracer.start_as_current_span("agent.request"):
+        from opentelemetry import trace
+
+        trace.get_current_span().set_attribute("request.id", request_id)
         try:
-            return run_agent(request.mensagem, request.cenario)
+            return run_agent(request.mensagem, request.cenario, request_id)
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error

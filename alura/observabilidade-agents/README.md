@@ -1,37 +1,36 @@
 # Observabilidade, Avaliação e Confiabilidade de Agentes de IA
 
-Curso prático para pessoas desenvolvedoras intermediárias e avançadas. O mesmo agente de suporte técnico evolui em três partes: primeiro observamos as execuções, depois medimos qualidade e regressões, e por fim operamos o sistema com indicadores e controles de confiabilidade.
+Curso prático intermediário/avançado para a trilha de LLMOps da carreira de Engenharia de Agentes de IA. Um agente LangChain com OpenAI evolui em três partes: observabilidade das execuções, avaliação/regressão e operação confiável em produção.
 
 ## Percurso por branches
 
-As branches são cumulativas. A branch da Parte 2 já contém a Parte 1; a da Parte 3 contém as duas anteriores. Ao final, `main` reúne o curso completo.
+As branches são sequenciais. A Parte 2 inclui a Parte 1; a Parte 3 inclui as duas anteriores; main reúne o projeto final.
 
-1. `parte-1-observabilidade` — agente instrumentado, traces e investigação de trajetórias.
-2. `parte-2-avaliacao-regressao` — dataset, avaliadores, testes e quality gate de CI.
-3. `parte-3-producao-confiabilidade` — métricas, dashboards, alertas, privacidade e resposta a incidentes.
+1. parte-1-observabilidade — agente LangChain/OpenAI, ferramentas, Langfuse self-hosted e tracing com OpenTelemetry/Jaeger.
+2. parte-2-avaliacao-regressao — datasets, DeepEval, testes de trajetórias, Pytest e quality gate de CI.
+3. parte-3-producao-confiabilidade — métricas, dashboards, alertas, custo/latência, privacidade e resposta a incidentes.
 
-Cada pasta de parte contém o guia, atividades e uma cópia executável do projeto naquele estágio (`parte-N/projeto/`). A pasta `projeto/` na raiz também evolui junto com a branch atual; as cópias por parte permitem comparar e executar cada estágio mesmo depois de chegar à `main`.
+Cada pasta de parte contém um guia, atividades e uma cópia executável do projeto daquele estágio. A pasta projeto na raiz também evolui em cada branch, permitindo acompanhar as alterações com Git.
 
 ## Pré-requisitos
 
-- Docker Desktop com Docker Compose v2.
-- Git para acompanhar a evolução das branches.
-- Familiaridade com Python, APIs HTTP, LLMs e chamadas de ferramentas.
-
-Os exemplos essenciais usam respostas e ferramentas simuladas. Nenhuma chave de API é necessária para subir o agente e acompanhar os traces. LangSmith, provedores de modelos e avaliação LLM-as-a-Judge são extensões opcionais.
+- Docker Desktop com Compose v2 e Git.
+- Python, APIs HTTP, LLMs e chamadas de ferramentas.
+- Chave de API OpenAI para executar o agente ao vivo.
+- Para o Langfuse self-hosted completo, recomenda-se 16 GiB de memória disponível. O Compose oficial executa sete serviços e baixa cerca de 980 MB de imagens.
 
 ## Início rápido
 
-Na branch de uma parte, entre na pasta `parte-N/projeto/` correspondente e execute o comando descrito no README daquela etapa. O fluxo principal é:
+Na pasta projeto da Parte 1, copie .env.example para .env, configure OPENAI_API_KEY e execute:
 
-```bash
-docker compose up --build
-```
+    .\start.ps1
 
-Os guias mostram chamadas de exemplo, telas esperadas e como parar/remover os serviços. Cada pasta inclui seus próprios fontes, dependências e `docker-compose.yml`; não é necessário copiar arquivos entre as partes.
+Na primeira execução, crie a organização, o projeto e as chaves de API no Langfuse local. Adicione as chaves ao .env e rode o script novamente. Consulte o README da etapa para instruções completas.
+
+Os testes e as avaliações offline usam modo mock determinístico. O caminho didático principal usa OpenAI; os secrets locais permanecem fora do Git.
 
 ## Projeto integrador
 
-O agente simula um serviço de suporte, com ferramentas locais para buscar artigos, consultar pedidos fictícios e abrir chamados. Os exemplos incluem execuções corretas e cenários de falha reproduzíveis, para que avaliação e monitoramento tenham resultados previsíveis.
+O agente de suporte usa ferramentas locais para buscar artigos, consultar pedidos fictícios e abrir chamados. A pessoa estudante acompanha sua evolução por branches e investiga execuções no Langfuse, adiciona avaliações automatizadas e opera o sistema com métricas, alertas e controles de segurança.
 
-Consulte [PLANO_DO_CURSO.md](PLANO_DO_CURSO.md) para objetivos e resultados esperados de cada parte.
+Consulte PLANO_DO_CURSO.md para objetivos e resultados esperados.

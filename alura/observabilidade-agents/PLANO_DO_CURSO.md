@@ -1,64 +1,74 @@
 # Plano do curso
 
-## Observabilidade, Avaliação e Confiabilidade de Agentes de IA
+## Trilha LLMOps — Aprofundamento em Engenharia de Agentes de IA
 
-Curso intermediário e avançado, construído como uma sequência de três partes sobre o mesmo agente. Cada parte acrescenta capacidades ao projeto e pode ser estudada no branch correspondente. A branch final contém o projeto completo e é integrada à `main`.
+### Curso 1: Observabilidade e Monitoramento de Agentes de IA
+
+Especialização intermediária/avançada em engenharia de aplicações com modelos e agentes de IA para ambientes de produção. O curso amplia a carreira de Engenharia de Agentes de IA com práticas de operação, avaliação contínua, monitoramento e confiabilidade.
+
+## Objetivo
+
+Capacitar a pessoa estudante a instrumentar e analisar execuções de agentes, avaliar respostas e trajetórias, identificar falhas e regressões e estabelecer mecanismos de monitoramento e confiabilidade. O curso parte dos fundamentos de observabilidade de LLMs, agentes e tool calling.
 
 ## Projeto integrador
 
-Um agente de suporte técnico que consulta ferramentas simuladas, como busca na base de conhecimento, consulta de pedido e abertura de chamado. O projeto começa pequeno e observável; ao longo das partes, passa a ser avaliado, testado contra regressões e monitorado com indicadores operacionais.
+Um agente de suporte técnico em Python, LangChain e OpenAI com ferramentas fictícias de busca em base de conhecimento, consulta de pedido e abertura de chamado. Langfuse self-hosted faz parte do laboratório desde o primeiro exemplo. OpenTelemetry e Jaeger oferecem contexto complementar para a API e seus spans.
 
-Para facilitar a reprodução, o caminho principal usa serviços locais e dados fictícios, sem exigir chave de API. Integrações com provedores de modelos, LangSmith e avaliadores baseados em LLM ficam como opções configuráveis. Cada parte deve ter Docker Compose, dados de exemplo, `.env.example`, instruções curtas e um comando principal para subir a aplicação.
+A chave OpenAI é fornecida pela pessoa estudante por arquivo local .env. Avaliações offline e CI usam um modo mock determinístico que não chama serviços pagos. O mesmo projeto evolui nas três partes e branches.
 
 ## Organização em branches
 
-| Branch | Pasta adicionada | Resultado da etapa |
+| Branch | Pasta | Resultado da etapa |
 | --- | --- | --- |
-| `parte-1-observabilidade` | `parte-1-observabilidade/` com `projeto/` executável | Agente instrumentado, traces navegáveis e diagnóstico de trajetórias |
-| `parte-2-avaliacao-regressao` | `parte-2-avaliacao-regressao/` com a versão evoluída de `projeto/` | Dataset versionado, métricas, avaliações e gate automatizado de regressão |
-| `parte-3-producao-confiabilidade` | `parte-3-producao-confiabilidade/` com o projeto final completo | Dashboards, alertas, controles de segurança e prática de incidente/recuperação |
+| parte-1-observabilidade | parte-1-observabilidade/projeto | Agente LangChain/OpenAI, Langfuse, ferramentas e diagnóstico de traces |
+| parte-2-avaliacao-regressao | parte-2-avaliacao-regressao/projeto | Dataset, métricas, DeepEval, testes e gate automatizado |
+| parte-3-producao-confiabilidade | parte-3-producao-confiabilidade/projeto | Dashboards, alertas, custos, segurança e resposta a incidentes |
 
-As branches são cumulativas: a segunda parte parte da primeira e a terceira parte parte da segunda. Cada pasta de parte guarda uma cópia executável da aplicação naquele estágio. A pasta `projeto/` da raiz também evolui em cada branch. A integração final na `main` deixa as três versões, o projeto final e o histórico da evolução disponíveis.
+As branches são cumulativas. Cada uma acrescenta uma pasta com guia e cópia executável do estágio. A pasta projeto da raiz acompanha a versão atual da branch. main reúne as três partes e o projeto final.
 
-## Parte 1 — Observabilidade de execuções agênticas
+## Parte 1 — Observabilidade e análise de execuções
 
-- Relação entre traces, runs, spans e contexto de correlação.
-- Instrumentação de agente e ferramentas com OpenTelemetry; LangSmith como integração complementar.
-- Inspeção de entradas, argumentos, resultados, erros e duração de cada ferramenta.
-- Diagnóstico de loops, retries, roteamento incorreto e chamadas redundantes.
-- Comparação de trajetórias saudáveis e problemáticas.
-- Execução local dos serviços de exemplo com Docker Compose.
+- Relação entre traces, runs, spans, gerações e contexto de correlação.
+- Instrumentação de agente LangChain, modelo e ferramentas com callback do Langfuse.
+- Instrumentação HTTP com conceitos OpenTelemetry e exportação para Jaeger.
+- Inspeção de argumentos, resultados, erros, duração e trajetória do agente.
+- Identificação de loops, tentativas repetidas, chamadas redundantes e falhas de roteamento.
+- Comparação de execuções bem-sucedidas e problemáticas.
 
-## Parte 2 — Avaliação e prevenção de regressões
+## Parte 2 — Avaliação, testes e prevenção de regressões
 
-- Dataset pequeno, versionado e representativo, com casos esperados, extremos e falhas conhecidas.
-- Avaliação de resposta final, conclusão da tarefa, seleção de ferramenta, argumentos e eficiência da trajetória.
-- Métricas determinísticas primeiro; rubricas e LLM-as-a-Judge opcionais, calibradas com referências humanas.
-- Testes de ferramentas, etapas e trajetórias usando Pytest; DeepEval como ferramenta complementar.
-- Comparação de prompts, modelos e versões do agente, com tolerância explícita à variabilidade.
-- Quality gate reproduzível localmente e em CI.
+- Dataset versionado com tarefas, casos extremos e falhas conhecidas.
+- Avaliação de resposta final, conclusão de tarefa, escolha de ferramenta, argumentos e trajetória.
+- Métricas determinísticas, rubricas e LLM-as-a-Judge calibrado contra referência humana.
+- DeepEval e Pytest em avaliações de componentes e trajetórias completas.
+- Comparação de prompts, modelos, ferramentas e versões do agente.
+- Quality gate em CI/CD com limites explícitos de qualidade e variabilidade.
 
 ## Parte 3 — Produção, desempenho, segurança e confiabilidade
 
-- SLIs e SLOs de qualidade, latência e sucesso; p50/p95, tokens e custo por tarefa.
-- Dashboards, alertas e amostragem de traces em uma configuração local simples.
-- Triagem de degradações, correlação entre serviços e análise de causa raiz.
-- Fallback, timeout, retry limitado e rollback.
-- Proteção de dados observáveis: mascaramento, retenção e acesso; rastreabilidade de versões.
-- Cenários de uso indevido de ferramentas e prompt injection, com revisão humana quando aplicável.
-- Exercício de incidente: simular degradação, identificar a causa e validar a correção com o dataset da Parte 2.
+- SLIs/SLOs de qualidade, latência e sucesso; p50/p95, tokens e custo por tarefa.
+- Dashboards, alertas e amostragem de traces.
+- Triagem de degradações, análise de causa raiz e investigação de incidentes.
+- Timeouts, retries limitados, fallback e rollback.
+- Mascaramento, retenção, controle de acesso e rastreabilidade de versões.
+- Monitoramento de prompt injection, uso indevido de ferramentas e revisão humana.
+- Exercício prático de degradação com correção validada pelo dataset da Parte 2.
 
-## Critérios de facilidade de execução
+## Execução do laboratório
 
-- Um caminho principal por parte, iniciado com `docker compose up --build`.
-- Sem credenciais obrigatórias para percorrer os exemplos essenciais.
-- Configuração opcional por `.env`, com `.env.example` seguro e explicação de cada variável.
-- Comandos de limpeza e instruções testadas em ambiente limpo, além do passo a passo de execução.
-- README de cada parte com pré-requisitos, arquitetura, objetivo da atividade, execução e resultado esperado.
+- Docker Desktop com Compose v2, Git e PowerShell para o script de bootstrap.
+- A primeira execução baixa o Compose oficial do Langfuse self-hosted pinado a uma versão.
+- Langfuse executa sete serviços; recomenda-se 16 GiB de memória disponível e cerca de 1 GB para baixar imagens.
+- A pessoa estudante cria chaves de projeto localmente e fornece OPENAI_API_KEY em .env. Nenhum segredo entra no Git.
+- O modo mock fornece avaliações reproduzíveis e testes de CI sem credenciais.
 
-## Próximos entregáveis
+## Resultados de aprendizagem
 
-1. Criar a estrutura comum do projeto e os guias de estudo em português.
-2. Implementar e documentar a Parte 1 em sua branch.
-3. Evoluir o mesmo projeto na Parte 2 e depois na Parte 3, preservando os comandos simples.
-4. Conferir a sequência cumulativa e integrar a branch final em `main`.
+Ao concluir, a pessoa estudante consegue:
+
+1. Reconstruir e explicar uma trajetória de agente a partir de traces e spans.
+2. Projetar avaliações de respostas, ferramentas e trajetórias.
+3. detectar regressões antes de publicar alterações.
+4. Relacionar qualidade, desempenho, latência e custo.
+5. Definir indicadores, alertas e procedimentos de diagnóstico e recuperação.
+6. Aplicar medidas de privacidade e segurança aos dados de observabilidade.
