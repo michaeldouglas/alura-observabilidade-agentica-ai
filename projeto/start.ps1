@@ -87,6 +87,11 @@ if (-not ($Down -or $Evaluate -or $Test)) {
     Write-Host "Langfuse: http://localhost:3000"
     Write-Host "API:      http://localhost:8000/docs"
     Write-Host "Jaeger:   http://localhost:16686"
+    if (Test-Path (Join-Path $PSScriptRoot "observability\\prometheus")) {
+        Write-Host "Prometheus: http://localhost:9093"
+        Write-Host "Grafana:    http://localhost:3001"
+    }
     Write-Host ""
     Write-Host "Configure OPENAI_API_KEY em .env. Crie uma conta e um projeto no Langfuse, copie as chaves de API para .env e rode .\start.ps1 novamente para habilitar os traces do agente."
 }
+

@@ -1,0 +1,95 @@
+param([switch]$Down, [switch]$Evaluate, [switch]$Test, [switch]$RemoveVolumes)
+
+$ErrorActionPreference = "Stop"
+$courseRoot = Get-Item $PSScriptRoot
+while (-not (Test-Path (Join-Path $courseRoot.FullName "PLANO_DO_CURSO.md"))) {
+    $courseRoot = $courseRoot.Parent
+    if (-not $courseRoot) { throw "Não encontrei a raiz do curso (PLANO_DO_CURSO.md)." }
+}
+$runtimeDir = Join-Path $courseRoot.FullName ".runtime\langfuse"
+$composeFile = Join-Path $runtimeDir "docker-compose.yml"
+$infraEnv = Join-Path $runtimeDir ".env"
+$courseEnv = Join-Path $PSScriptRoot ".env"
+$langfuseTag = "v4.101.0"
+$langfuseComposeUrl = "https://raw.githubusercontent.com/langfuse/langfuse/$langfuseTag/docker-compose.yml"
+
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    throw "Docker Desktop e Docker Compose v2 precisam estar instalados e ativos."
+}
+
+New-Item -ItemType Directory -Force -Path $runtimeDir | Out-Null
+if (-not (Test-Path $composeFile)) {
+    Write-Host "Baixando o Compose oficial do Langfuse $langfuseTag..."
+    Invoke-WebRequest -Uri $langfuseComposeUrl -OutFile $composeFile
+}
+
+if (-not (Test-Path $infraEnv)) {
+    function New-Secret([int]$bytes) {
+        $buffer = New-Object byte[] $bytes
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rng.GetBytes($buffer)
+        $rng.Dispose()
+        return [BitConverter]::ToString($buffer).Replace("-", "").ToLowerInvariant()
+    }
+    $postgres = New-Secret 16
+    $minio = New-Secret 16
+    @(
+        "NEXTAUTH_URL=http://localhost:3000"
+        "DATABASE_URL=postgresql://postgres:$postgres@postgres:5432/postgres"
+        "POSTGRES_PASSWORD=$postgres"
+        "SALT=$(New-Secret 16)"
+        "ENCRYPTION_KEY=$(New-Secret 32)"
+        "NEXTAUTH_SECRET=$(New-Secret 32)"
+        "CLICKHOUSE_PASSWORD=$(New-Secret 16)"
+        "REDIS_AUTH=$(New-Secret 16)"
+        "MINIO_ROOT_PASSWORD=$minio"
+        "LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY=$minio"
+        "LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY=$minio"
+        "LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY=$minio"
+    ) | Set-Content -Path $infraEnv -Encoding ascii
+}
+
+if (-not (Test-Path $courseEnv)) {
+    Copy-Item (Join-Path $PSScriptRoot ".env.example") $courseEnv
+}
+
+$arguments = @(
+    "compose", "--project-name", "curso-agentes",
+    "--project-directory", $PSScriptRoot,
+    "--env-file", $infraEnv,
+    "--env-file", $courseEnv,
+    "-f", $composeFile,
+    "-f", (Join-Path $PSScriptRoot "docker-compose.yml")
+)
+
+if ($Down) {
+    $arguments += "down"
+    if ($RemoveVolumes) { $arguments += "-v" }
+} elseif ($Evaluate) {
+    $arguments += @("run", "--rm", "-e", "AGENT_MODE=mock", "agente", "python", "-m", "app.evaluate")
+} elseif ($Test) {
+    $arguments += @("run", "--rm", "-e", "AGENT_MODE=mock", "agente", "python", "-m", "pytest", "-q")
+} else {
+    $arguments += @("up", "--build", "-d")
+}
+
+Push-Location $PSScriptRoot
+try {
+    & docker @arguments
+    if ($LASTEXITCODE -ne 0) { throw "docker compose terminou com código $LASTEXITCODE" }
+} finally {
+    Pop-Location
+}
+
+if (-not ($Down -or $Evaluate -or $Test)) {
+    Write-Host ""
+    Write-Host "Langfuse: http://localhost:3000"
+    Write-Host "API:      http://localhost:8000/docs"
+    Write-Host "Jaeger:   http://localhost:16686"
+    if (Test-Path (Join-Path $PSScriptRoot "observability\\prometheus")) {
+        Write-Host "Prometheus: http://localhost:9090"
+        Write-Host "Grafana:    http://localhost:3001"
+    }
+    Write-Host ""
+    Write-Host "Configure OPENAI_API_KEY em .env. Crie uma conta e um projeto no Langfuse, copie as chaves de API para .env e rode .\start.ps1 novamente para habilitar os traces do agente."
+}
