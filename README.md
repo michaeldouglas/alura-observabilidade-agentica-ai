@@ -1,34 +1,25 @@
-# Observabilidade, Avaliação e Confiabilidade de Agentes de IA
+# Observabilidade e monitoramento para Agentic AI
 
-Curso prático intermediário/avançado da trilha de LLMOps da carreira de Engenharia de Agentes de IA. Um agente Python com LangChain e OpenAI evolui em três partes, do primeiro trace à operação confiável.
+Curso prático intermediário e avançado da trilha de LLMOps da carreira de Engenharia de Agentes de IA. O mesmo agente em Python, LangChain e GPT-6 Luna evolui por três partes até uma stack local observável e avaliada.
 
 ## Percurso do curso
 
-As branches são sequenciais. A Parte 2 incorpora a Parte 1; a Parte 3 incorpora as duas anteriores; `main` reúne o projeto final.
+As branches são sequenciais: a Parte 2 inclui a Parte 1; a Parte 3 inclui as anteriores; `main` reúne o projeto final.
 
-1. [Parte 1 — Observabilidade](parte-1-observabilidade/aula.html): agente, ferramentas, Langfuse self-hosted e tracing com OpenTelemetry/Jaeger.
-2. [Parte 2 — Avaliação e regressão](parte-2-avaliacao-regressao/aula.html): dataset, testes de trajetórias, Pytest e quality gate de CI.
+1. [Parte 1 — Observabilidade](parte-1-observabilidade/aula.html): agente, ferramentas, Langfuse self-hosted, OpenTelemetry e Jaeger.
+2. [Parte 2 — Avaliação e regressão](parte-2-avaliacao-regressao/aula.html): datasets, avaliação de trajetórias, Pytest e quality gate de CI.
 3. [Parte 3 — Produção e confiabilidade](parte-3-producao-confiabilidade/aula.html): métricas, dashboards, alertas, custo, latência, privacidade e incidentes.
-
-Cada apresentação explica a arquitetura, orienta a construção e configuração do estágio, percorre a implementação pronta e fecha com uma demonstração integrada. Os READMEs dentro de `projeto/` mantêm os comandos e detalhes operacionais do laboratório.
-
-## Pré-requisitos
-
-- Docker Desktop com Compose v2, Git e PowerShell 7.
-- Familiaridade com Python, APIs HTTP, LLMs e chamadas de ferramentas.
-- Chave OpenAI para executar o agente ao vivo.
-- Recomenda-se 16 GiB de memória livre para o Langfuse self-hosted completo; ele inicia sete serviços e baixa aproximadamente 980 MB de imagens.
 
 ## Início rápido
 
-Na pasta `projeto` da Parte 3, copie `.env.example` para `.env`, configure `OPENAI_API_KEY` e execute:
+Com Docker Desktop atualizado (Compose v2.20.3 ou superior) e uma chave OpenAI, abra `parte-3-producao-confiabilidade/projeto`, copie `.env.example` para `.env`, preencha `OPENAI_API_KEY` e rode:
 
-    .\start.ps1
+```powershell
+Copy-Item .env.example .env
+# Edite .env e informe OPENAI_API_KEY
+docker compose up --build -d
+```
 
-Na primeira inicialização, crie organização e projeto no Langfuse local, copie as chaves de API para `.env` e execute novamente. As interfaces são Langfuse em `http://localhost:3000`, Grafana em `http://localhost:3001`, Prometheus em `http://localhost:9093` e Jaeger em `http://localhost:16686`.
+O comando inicia a API, Langfuse self-hosted, Jaeger, Prometheus e Grafana. Langfuse cria automaticamente usuário, organização, projeto e chaves locais. Endereços: API `http://localhost:8000/docs`, Langfuse `http://localhost:3000`, Jaeger `http://localhost:16686`, Prometheus `http://localhost:9093` e Grafana `http://localhost:3001`. A primeira inicialização baixa várias imagens e pode levar alguns minutos.
 
-Avaliações offline, Pytest e CI usam modo mock determinístico; a execução ao vivo usa OpenAI. Os segredos ficam em arquivos locais ignorados pelo Git.
-
-## Projeto integrador
-
-O agente de suporte usa ferramentas locais para buscar artigos, consultar pedidos fictícios e abrir chamados. A pessoa estudante acompanha sua evolução nas branches, investiga execuções no Langfuse, acrescenta avaliações automatizadas e opera o sistema com métricas, alertas e controles de segurança.
+Avaliações e Pytest usam modo mock para não fazer chamadas pagas à OpenAI. Os projetos de cada parte contêm os comandos de operação e os slides HTML conduzem a aula.
