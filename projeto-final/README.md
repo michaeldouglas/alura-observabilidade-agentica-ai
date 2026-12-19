@@ -16,7 +16,7 @@ O Compose inicializa agente, Langfuse self-hosted, Jaeger, Prometheus e Grafana,
 - Langfuse: `http://localhost:3000`
 - Jaeger: `http://localhost:16686`
 - Prometheus: `http://localhost:9093`
-- Grafana: `http://localhost:3001` (admin / admin)
+- Grafana: `http://localhost:3001` (admin / admin); dashboard **Agente de suporte — SLOs e custos** e datasource Prometheus já provisionados
 
 Depois do primeiro build, avaliação e testes rodam em modo mock sem chamadas pagas: `docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate` e `docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q`.
 
