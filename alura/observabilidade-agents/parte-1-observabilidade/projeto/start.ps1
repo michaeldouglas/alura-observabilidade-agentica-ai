@@ -1,7 +1,12 @@
-param([switch]$Down)
+param([switch]$Down, [switch]$RemoveVolumes)
 
 $ErrorActionPreference = "Stop"
-$runtimeDir = Join-Path $PSScriptRoot ".runtime\langfuse"
+$courseRoot = Get-Item $PSScriptRoot
+while (-not (Test-Path (Join-Path $courseRoot.FullName "PLANO_DO_CURSO.md"))) {
+    $courseRoot = $courseRoot.Parent
+    if (-not $courseRoot) { throw "Não encontrei a raiz do curso (PLANO_DO_CURSO.md)." }
+}
+$runtimeDir = Join-Path $courseRoot.FullName ".runtime\langfuse"
 $composeFile = Join-Path $runtimeDir "docker-compose.yml"
 $infraEnv = Join-Path $runtimeDir ".env"
 $courseEnv = Join-Path $PSScriptRoot ".env"
@@ -60,6 +65,7 @@ $arguments = @(
 
 if ($Down) {
     $arguments += "down"
+    if ($RemoveVolumes) { $arguments += "-v" }
 } else {
     $arguments += @("up", "--build", "-d")
 }
