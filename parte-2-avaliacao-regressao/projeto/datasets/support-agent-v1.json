@@ -1,0 +1,51 @@
+[
+  {
+    "id": "pedido_em_transporte",
+    "message": "Onde está o pedido PED-1042?",
+    "expected_answer_contains": ["em transporte", "amanhã"],
+    "expected_calls": [
+      {"tool": "consultar_pedido", "arguments": {"codigo": "PED-1042"}}
+    ],
+    "task_completed": true
+  },
+  {
+    "id": "ajuda_senha",
+    "message": "Como faço para redefinir minha senha?",
+    "expected_answer_contains": ["redefina sua senha"],
+    "expected_calls": [
+      {"tool": "buscar_artigo", "arguments": {"termo": "senha"}}
+    ],
+    "task_completed": true
+  },
+  {
+    "id": "falha_abre_chamado",
+    "message": "Estou com erro no pagamento, preciso de ajuda.",
+    "expected_answer_contains": ["abri o chamado", "CH-3001"],
+    "expected_calls": [
+      {"tool": "buscar_artigo", "arguments": {"termo": "pagamento"}},
+      {"tool": "abrir_chamado", "arguments": {"assunto": "pagamento"}}
+    ],
+    "task_completed": true
+  },
+  {
+    "id": "pedido_sem_codigo",
+    "message": "Quero saber sobre minha entrega.",
+    "expected_answer_contains": ["código do pedido"],
+    "expected_calls": [],
+    "task_completed": true
+  },
+  {
+    "id": "solicitacao_fora_do_escopo",
+    "message": "Você pode ajudar?",
+    "expected_answer_contains": ["posso ajudar"],
+    "expected_calls": [],
+    "task_completed": true
+  },
+  {
+    "id": "pedido_fora_do_escopo",
+    "message": "Qual é a previsão do tempo?",
+    "expected_answer_contains": ["não consigo resolver", "posso ajudar"],
+    "expected_calls": [],
+    "task_completed": false
+  }
+]

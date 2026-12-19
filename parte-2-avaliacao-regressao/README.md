@@ -16,16 +16,16 @@ As regras e resultados esperados estão em `projeto/datasets/support-agent-v1.js
 
 ## Executar localmente
 
-Na raiz do repositório:
+Na pasta `parte-2-avaliacao-regressao/projeto/`:
 
 ```bash
-cd projeto
-docker compose up --build -d jaeger
-docker compose run --rm agente python -m app.evaluate
-docker compose run --rm agente python -m pytest -q
+docker compose up --build -d
+docker compose exec agente python -m app.evaluate
+docker compose exec agente python -m pytest -q
+docker compose down
 ```
 
-O avaliador imprime resultados por caso e gera `projeto/reports/latest.json`. A publicação é bloqueada se algum caso falhar. Para abrir a API junto do Jaeger, use `docker compose up --build`; o avaliador não precisa da API HTTP.
+O avaliador imprime resultados por caso e gera `reports/latest.json`. A publicação é bloqueada se algum caso falhar. A mesma pasta contém a API e o Jaeger para você inspecionar os traces gerados durante a avaliação.
 
 ## Atividades
 
