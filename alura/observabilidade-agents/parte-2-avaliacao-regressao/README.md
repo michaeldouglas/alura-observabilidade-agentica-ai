@@ -2,46 +2,47 @@
 
 ## Objetivo
 
-Transformar exemplos de execução em critérios repetíveis. Nesta etapa, o agente ganha um dataset versionado, avaliação determinística de respostas e trajetórias, testes Pytest e um gate executado em CI.
+Transformar execuções do agente em critérios repetíveis. A aplicação evolui com dataset versionado, avaliação determinística de respostas e trajetórias, testes Pytest e gate de CI.
 
 ## O que será avaliado
 
-- Conclusão da tarefa, inclusive quando a resposta correta é pedir um dado que falta.
-- Conteúdo obrigatório da resposta final.
-- Seleção e sequência de ferramentas.
+- Conclusão da tarefa, inclusive quando a resposta correta é pedir um dado ausente.
+- Conteúdo obrigatório da resposta.
+- Seleção e ordem das ferramentas.
 - Correção dos argumentos enviados às ferramentas.
-- Eficiência da trajetória, detectando chamadas duplicadas.
+- Eficiência da trajetória, incluindo chamadas duplicadas.
 
-As regras e resultados esperados estão em `projeto/datasets/support-agent-v1.json`. O conjunto é pequeno para ser lido e revisado por uma pessoa; casos reais de incidentes devem ser anonimizados antes de serem adicionados.
+Os casos e resultados esperados ficam em projeto/datasets/support-agent-v1.json. Revise exemplos antes de acrescentar traces reais e anonimize os dados.
 
-## Executar localmente
+## Executar
 
-Na pasta `parte-2-avaliacao-regressao/projeto/`:
+Na pasta projeto, copie .env.example para .env. Configure OPENAI_API_KEY se também quiser executar o agente ao vivo. Para subir a stack:
 
-```bash
-docker compose up --build -d
-docker compose exec agente python -m app.evaluate
-docker compose exec agente python -m pytest -q
-docker compose down
-```
+    .\start.ps1
 
-O avaliador imprime resultados por caso e gera `reports/latest.json`. A publicação é bloqueada se algum caso falhar. A mesma pasta contém a API e o Jaeger para você inspecionar os traces gerados durante a avaliação.
+O gate e os testes são mock/determinísticos e não usam chave OpenAI:
+
+    .\start.ps1 -Evaluate
+    .\start.ps1 -Test
+
+O relatório fica em reports/latest.json e o gate falha quando qualquer caso crítico falha. O workflow do GitHub Actions executa os mesmos comandos de avaliação e testes no modo mock.
 
 ## Atividades
 
-1. Adicione um caso para uma ferramenta inexistente e escreva primeiro o comportamento esperado.
-2. Faça o agente repetir a consulta de artigo. Observe a falha do avaliador de trajetória, mesmo quando a resposta final continua correta.
-3. Altere temporariamente o argumento de `consultar_pedido` para um valor errado e veja qual dimensão falha.
-4. Inclua um caso extremo e justifique sua importância para o risco do produto.
-5. Discuta por que o pedido de um código ausente pode contar como tarefa concluída do ponto de vista conversacional, embora nenhuma ferramenta tenha sido chamada.
-6. Abra a execução da suíte na aba Actions e identifique o quality gate.
+1. Adicione um caso de ferramenta inexistente e escreva primeiro o comportamento esperado.
+2. Reproduza uma consulta duplicada e observe a dimensão de eficiência falhar.
+3. Altere temporariamente o argumento de consultar_pedido e descubra quais dimensões identificam a regressão.
+4. Inclua um caso extremo e justifique sua relevância para o risco do produto.
+5. Explique por que pedir um identificador que falta pode contar como tarefa concluída, mesmo sem uma chamada de ferramenta.
+6. Compare a avaliação local com o relatório do workflow de CI.
+7. Use AVALIADORES_OPCIONAIS.md para uma extensão com métricas DeepEval e organização de experimentos no LangSmith.
 
-## Avaliações determinísticas e LLM-as-a-Judge
+## Avaliações semânticas
 
-O gate obrigatório usa regras determinísticas, sem chave de API: isso dá resultados reproduzíveis no laptop e na CI. Para critérios semânticos como relevância, fidelidade e tom, adicione um avaliador LLM em uma etapa separada. Defina uma rubrica com exemplos positivos, negativos e limítrofes; compare as notas do juiz com uma amostra rotulada por pessoas e revise os desacordos antes de confiar na pontuação. Não transforme uma nota subjetiva em bloqueio de publicação sem validar estabilidade, custo e política de fallback.
+O gate obrigatório usa regras determinísticas para ser reproduzível. Para relevância, fidelidade e tom, crie uma rubrica com exemplos positivos, negativos e limítrofes, compare as notas de LLM-as-a-Judge com referências humanas e examine divergências. Não bloqueie publicações com uma nota subjetiva antes de validar sua estabilidade, custo e fallback.
 
-LangSmith pode organizar datasets, comparar experimentos e conectar avaliações offline e online. DeepEval oferece métricas de agentes para conclusão da tarefa, eficiência da trajetória, seleção de ferramenta e argumentos. Ambos são complementares ao conjunto Pytest determinístico deste laboratório; seus avaliadores com modelo são opcionais e podem envolver custo e envio de dados a um provedor.
+DeepEval complementa as verificações de contrato com métricas de agentes, como correção de ferramenta, argumentos e conclusão da tarefa. LangSmith pode organizar datasets, traces e experimentos. AVALIADORES_OPCIONAIS.md contém um exemplo e orientações para calibração.
 
 ## Resultado esperado
 
-Ao terminar, você consegue reproduzir uma regressão, localizar a dimensão que falhou e configurar um critério explícito para impedir sua publicação.
+A pessoa estudante consegue reproduzir uma regressão, identificar a dimensão que falhou e configurar critérios explícitos de qualidade para publicação.
