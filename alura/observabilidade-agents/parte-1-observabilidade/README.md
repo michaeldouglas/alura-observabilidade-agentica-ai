@@ -18,6 +18,8 @@ Abra a pasta 'projeto' e siga o [guia do laboratório](projeto/README.md). O com
 
 Langfuse e Jaeger mostram perspectivas complementares: Langfuse apresenta o ciclo agêntico, as gerações e as ferramentas; Jaeger apresenta a instrumentação HTTP/OTel.
 
+Como leitura comparativa, investigue AgentOps para observabilidade centrada em sessões de agentes e compare seus conceitos com as execuções e gerações inspecionadas no Langfuse. O projeto implementa Langfuse como backend principal para manter a inicialização do laboratório reproduzível.
+
 ## Atividades
 
 1. Execute uma consulta de pedido e localize no Langfuse a geração, a ferramenta escolhida e o retorno.

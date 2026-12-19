@@ -87,7 +87,7 @@ if (-not ($Down -or $Evaluate -or $Test)) {
     Write-Host "API:      http://localhost:8000/docs"
     Write-Host "Jaeger:   http://localhost:16686"
     if (Test-Path (Join-Path $PSScriptRoot "observability\\prometheus")) {
-        Write-Host "Prometheus: http://localhost:9090"
+        Write-Host "Prometheus: http://localhost:9093"
         Write-Host "Grafana:    http://localhost:3001"
     }
     Write-Host ""
