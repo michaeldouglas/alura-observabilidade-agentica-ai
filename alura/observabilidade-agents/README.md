@@ -10,7 +10,7 @@ As branches são sequenciais. A Parte 2 inclui a Parte 1; a Parte 3 inclui as du
 2. parte-2-avaliacao-regressao — datasets, DeepEval, testes de trajetórias, Pytest e quality gate de CI.
 3. parte-3-producao-confiabilidade — métricas, dashboards, alertas, custo/latência, privacidade e resposta a incidentes.
 
-Cada pasta de parte contém um guia, atividades e uma cópia executável do projeto daquele estágio. A pasta projeto na raiz também evolui em cada branch, permitindo acompanhar as alterações com Git.
+Cada pasta de parte contém uma apresentação aula.html, atividades e uma cópia executável do projeto daquele estágio. O README dentro de projeto traz instruções operacionais para subir e usar o laboratório. A pasta projeto na raiz também evolui em cada branch, permitindo acompanhar as alterações com Git.
 
 ## Pré-requisitos
 
@@ -25,7 +25,7 @@ Na pasta projeto da Parte 1, copie .env.example para .env, configure OPENAI_API_
 
     .\start.ps1
 
-Na primeira execução, crie a organização, o projeto e as chaves de API no Langfuse local. Adicione as chaves ao .env e rode o script novamente. Consulte o README da etapa para instruções completas.
+Na primeira execução, crie a organização, o projeto e as chaves de API no Langfuse local. Adicione as chaves ao .env e rode o script novamente. A apresentação aula.html da Parte 1 orienta a exploração; projeto/README.md reúne os comandos e detalhes operacionais.
 
 Os testes e as avaliações offline usam modo mock determinístico. O caminho didático principal usa OpenAI; os secrets locais permanecem fora do Git.
 
@@ -33,4 +33,3 @@ Os testes e as avaliações offline usam modo mock determinístico. O caminho di
 
 O agente de suporte usa ferramentas locais para buscar artigos, consultar pedidos fictícios e abrir chamados. A pessoa estudante acompanha sua evolução por branches e investiga execuções no Langfuse, adiciona avaliações automatizadas e opera o sistema com métricas, alertas e controles de segurança.
 
-Consulte PLANO_DO_CURSO.md para objetivos e resultados esperados.
