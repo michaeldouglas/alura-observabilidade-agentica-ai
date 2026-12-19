@@ -41,7 +41,7 @@ def _run_openai_agent(message: str, request_id: str) -> tuple[str, list[dict]]:
     from langchain.agents import create_agent
     from langchain_openai import ChatOpenAI
 
-    model = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"), temperature=0)
+    model = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-6-luna"), reasoning_effort="none")
     agent = create_agent(
         model=model,
         tools=langchain_tools,
@@ -55,8 +55,7 @@ def _run_openai_agent(message: str, request_id: str) -> tuple[str, list[dict]]:
     from langfuse.langchain import CallbackHandler
 
     callbacks = []
-    if os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"):
-        callbacks.append(CallbackHandler())
+    callbacks.append(CallbackHandler())
 
     result = agent.invoke(
         {"messages": [{"role": "user", "content": message}]},

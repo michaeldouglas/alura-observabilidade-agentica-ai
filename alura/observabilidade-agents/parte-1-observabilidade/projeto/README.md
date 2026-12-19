@@ -1,43 +1,37 @@
 # Projeto — Parte 1: agente instrumentado
 
-Agente de suporte em Python, LangChain e OpenAI com ferramentas para consultar pedidos fictícios, buscar artigos e abrir chamados. Langfuse é executado localmente com Docker Compose e recebe os traces de agente, modelo e ferramentas. Jaeger recebe os spans HTTP instrumentados com OpenTelemetry.
-
-## Pré-requisitos
-
-- Docker Desktop atualizado, com Compose v2, Git e PowerShell 7.
-- Chave de API da OpenAI.
-- Recomenda-se pelo menos 16 GiB de memória disponível para o Compose completo do Langfuse. O Compose oficial baixa cerca de 980 MB de imagens.
+Agente de suporte em Python, LangChain e OpenAI com ferramentas para consultar pedidos fictícios, buscar artigos e abrir chamados. A stack local reúne o agente, Langfuse self-hosted e Jaeger.
 
 ## Iniciar
 
-Na pasta deste projeto, copie '.env.example' para '.env', preencha 'OPENAI_API_KEY' e execute:
+Pré-requisitos: Docker Desktop atualizado com Docker Compose v2.20.3 ou superior, pelo menos 16 GiB de memória disponível e uma chave de API da OpenAI.
 
-    .\start.ps1
+Na pasta `parte-1-observabilidade/projeto`, copie `.env.example` para `.env`, preencha apenas `OPENAI_API_KEY` e suba tudo com um comando:
 
-O script baixa o arquivo Docker Compose oficial do Langfuse v4.101.0, cria segredos locais aleatórios e inicia Langfuse, Jaeger e agente. O runtime compartilhado fica em .runtime/ na raiz do curso; as chaves do agente ficam no .env local, ignorado pelo Git.
+```powershell
+Copy-Item .env.example .env
+# Edite .env e informe OPENAI_API_KEY
+docker compose up --build -d
+```
 
-Na primeira inicialização, crie uma conta no Langfuse em http://localhost:3000, crie uma organização e um projeto e copie as chaves de 'Project Settings > API Keys' para 'LANGFUSE_PUBLIC_KEY' e 'LANGFUSE_SECRET_KEY' no '.env'. Rode '.\start.ps1' novamente para habilitar o envio dos traces do agente.
+O Compose inicia automaticamente a API, o Langfuse self-hosted (com Postgres, ClickHouse, Redis e MinIO) e o Jaeger. Na primeira inicialização, o Langfuse cria a organização, o projeto, as chaves e o usuário local de demonstração. A interface pode levar alguns minutos para ficar pronta.
 
-## Executar uma solicitação
+Acesso local ao Langfuse: `http://localhost:3000`, usuário `aluno@curso.local`, senha `agentes-local-2026`. Essas credenciais fixas são somente para este laboratório local.
 
-    Invoke-RestMethod -Method Post -Uri http://localhost:8000/chat -ContentType 'application/json' -Body '{"mensagem":"Onde está o pedido PED-1042? Verifique e explique o status."}'
+## Experimentar o agente
 
-O agente decide quando chamar as ferramentas. Experimente também: “Qual orientação para redefinir minha senha?”, “Meu pagamento falhou, abra um chamado” e um código de pedido inexistente. As ferramentas consultam dados fictícios.
+- API: `http://localhost:8000/docs`
+- Langfuse: `http://localhost:3000`
+- Jaeger: `http://localhost:16686`
 
-## Interfaces
+Envie uma mensagem pela documentação da API, por exemplo: “Onde está o pedido PED-1042? Verifique e explique o status.” O agente pode consultar pedidos, buscar artigos ou abrir chamados. Os dados são fictícios.
 
-- Agente: http://localhost:8000/docs
-- Langfuse: http://localhost:3000
-- Jaeger: http://localhost:16686
-
-Em Langfuse, filtre pelo nome 'agente-suporte' e inspecione geração, ferramentas, argumentos e resultados. Correlacione a solicitação no Langfuse e os spans HTTP no Jaeger pelo campo request_id retornado pela API e registrado como atributo/span metadata.
-
-## Modos para avaliações reproduzíveis
-
-O modo padrão é 'AGENT_MODE=openai' e usa a chave OpenAI. Para testes automatizados e avaliações determinísticas, altere localmente para 'AGENT_MODE=mock'. Esse modo não chama um LLM e permite reproduzir uma busca duplicada com o campo 'cenario' igual a 'repetir_busca'.
+No Langfuse, filtre pelo nome `agente-suporte` e inspecione a geração, ferramentas, argumentos e resultados. Correlacione a solicitação com os spans HTTP do Jaeger usando o `request_id` devolvido pela API.
 
 ## Parar
 
-    .\start.ps1 -Down
+```powershell
+docker compose down
+```
 
-Isso preserva os dados do Langfuse. Use '.\start.ps1 -Down -RemoveVolumes' para também apagar os volumes locais. A instalação self-hosted é destinada a desenvolvimento e estudo; não configura alta disponibilidade, backups ou segurança de produção.
+Para apagar também os dados locais do Langfuse, acrescente `-v`: `docker compose down -v`. Este ambiente é voltado a estudo e desenvolvimento local.
