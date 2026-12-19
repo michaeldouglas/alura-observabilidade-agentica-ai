@@ -41,3 +41,15 @@ O modo padrão é 'AGENT_MODE=openai' e usa a chave OpenAI. Para testes automati
     .\start.ps1 -Down
 
 Isso preserva os dados do Langfuse. Use '.\start.ps1 -Down -RemoveVolumes' para também apagar os volumes locais. A instalação self-hosted é destinada a desenvolvimento e estudo; não configura alta disponibilidade, backups ou segurança de produção.
+
+## Avaliação e regressões (Parte 2)
+
+O quality gate é determinístico e não usa a chave OpenAI. Inicie os serviços com .\start.ps1 e depois execute:
+
+    .\start.ps1 -Evaluate
+
+Para rodar os testes Pytest, use:
+
+    .\start.ps1 -Test
+
+O avaliador salva o relatório em reports/latest.json. O modo mock permite executar o dataset e o CI sem chamadas pagas. As trajetórias reais continuam visíveis no Langfuse quando o agente está em modo OpenAI.

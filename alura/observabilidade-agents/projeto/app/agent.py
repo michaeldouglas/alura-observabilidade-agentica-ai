@@ -34,7 +34,9 @@ def _run_mock_agent(message: str, scenario: str | None = None) -> tuple[str, lis
             return f"Encontrei uma orientação e abri o chamado {ticket['protocolo']}.", trajectory
         return article["conteudo"], trajectory
 
-    return "Posso ajudar com pedidos, entregas, senhas ou pagamentos.", trajectory
+    if "você pode ajudar" in text or "voce pode ajudar" in text:
+        return "Posso ajudar com pedidos, entregas, senhas ou pagamentos.", trajectory
+    return "Não consigo resolver essa solicitação. Posso ajudar com pedidos, entregas, senhas ou pagamentos.", trajectory
 
 
 def _run_openai_agent(message: str, request_id: str) -> tuple[str, list[dict]]:
@@ -100,12 +102,21 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
         span.set_attribute("agent.input.length", len(message))
         if mode == "mock":
             answer, trajectory = _run_mock_agent(message, scenario)
+            text = message.lower()
+            task_completed = any(
+                term in text
+                for term in (
+                    "pedido", "entrega", "senha", "pagamento", "erro", "falha",
+                    "você pode ajudar", "voce pode ajudar",
+                )
+            )
         elif mode == "openai":
             answer, trajectory = _run_openai_agent(message, request_id)
+            task_completed = bool(answer.strip())
         else:
             raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
         span.set_attribute("agent.trajectory.length", len(trajectory))
-        span.set_attribute("agent.task.completed", True)
+        span.set_attribute("agent.task.completed", task_completed)
 
     context = trace.get_current_span().get_span_context()
     return {
@@ -113,4 +124,5 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
         "trajectory": trajectory,
         "request_id": request_id,
         "trace_id": f"{context.trace_id:032x}" if context.is_valid else None,
+        "task_completed": task_completed,
     }
