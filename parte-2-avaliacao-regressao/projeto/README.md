@@ -27,6 +27,16 @@ docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m ap
 docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
 ```
 
-O avaliador lê `datasets/support-agent-v1.json` por padrão. Cada objeto do JSON é um caso: `message` é a entrada; `expected_answer_contains`, `expected_calls` e `task_completed` descrevem o resultado esperado. O Compose monta `datasets` para que o avaliador use o arquivo local e grava o resultado em `reports/latest.json`, visível na pasta `projeto/reports` mesmo após o container temporário ser removido. Compare `gate`, `passed` e `failed`; em `results`, confira as dimensões, a resposta e as chamadas observadas. A CI executa as mesmas verificações e bloqueia a mudança quando o quality gate falha.
+O primeiro `PASS` (6 de 6 casos) é o **baseline**: a referência do comportamento atual. Rode a mesma avaliação depois de uma mudança no agente e compare os relatórios; assim você identifica regressões antes de publicar.
+
+O avaliador lê `datasets/support-agent-v1.json` por padrão. Cada objeto do JSON é um caso: `message` é a entrada; `expected_answer_contains`, `expected_calls` e `task_completed` descrevem o resultado esperado. O Compose monta `datasets` para que o avaliador use o arquivo local e grava o resultado em `reports/latest.json`, visível na pasta `projeto/reports` mesmo após o container temporário ser removido. Compare `gate`, `passed` e `failed`; em `results`, confira as dimensões, a resposta e as chamadas observadas.
+
+Para reproduzir uma regressão controlada, rode o caso que simula uma chamada de ferramenta duplicada:
+
+```powershell
+docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate --dataset datasets/repeat-search-regression.json --report reports/duplicate-call-regression.json
+```
+
+Nesse cenário, a resposta está correta, mas a eficiência da trajetória falha. O `gate: FAIL` e o código de saída `1` são esperados: o relatório prova que a avaliação detectou a regressão. A CI executa as verificações padrão e bloqueia a mudança quando o quality gate falha.
 
 Para parar a stack: `docker compose down`. Para apagar os dados locais dos serviços: `docker compose down -v`.
