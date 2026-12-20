@@ -12,3 +12,4 @@ build/
 .idea/
 .vscode/
 /PLANO_DO_CURSO.md
+**/reports/

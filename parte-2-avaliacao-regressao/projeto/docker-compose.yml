@@ -4,6 +4,9 @@ services:
     build: .
     ports:
       - "8000:8000"
+    volumes:
+      - ./datasets:/app/datasets:ro
+      - ./reports:/app/reports
     environment:
       AGENT_MODE: ${AGENT_MODE:-openai}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

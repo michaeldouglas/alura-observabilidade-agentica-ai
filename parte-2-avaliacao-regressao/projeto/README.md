@@ -27,6 +27,6 @@ docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evalua
 docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
 ```
 
-O relatório é salvo em `reports/latest.json`. A CI executa as mesmas verificações e bloqueia a mudança quando o quality gate falha.
+O avaliador lê `datasets/support-agent-v1.json` por padrão. Cada objeto do JSON é um caso: `message` é a entrada; `expected_answer_contains`, `expected_calls` e `task_completed` descrevem o resultado esperado. O Compose monta `datasets` para que o avaliador use o arquivo local e grava o resultado em `reports/latest.json`, visível na pasta `projeto/reports` mesmo após o container temporário ser removido. Compare `gate`, `passed` e `failed`; em `results`, confira as dimensões, a resposta e as chamadas observadas. A CI executa as mesmas verificações e bloqueia a mudança quando o quality gate falha.
 
 Para parar a stack: `docker compose down`. Para apagar os dados locais dos serviços: `docker compose down -v`.
