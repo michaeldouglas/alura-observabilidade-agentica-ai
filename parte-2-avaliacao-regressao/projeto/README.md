@@ -23,8 +23,8 @@ Interfaces: API `http://localhost:8000/docs`, Langfuse `http://localhost:3000`, 
 Após a imagem da API ser construída, rode o dataset determinístico e os testes em modo mock, sem chamadas pagas à OpenAI:
 
 ```powershell
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
+docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
+docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
 ```
 
 O avaliador lê `datasets/support-agent-v1.json` por padrão. Cada objeto do JSON é um caso: `message` é a entrada; `expected_answer_contains`, `expected_calls` e `task_completed` descrevem o resultado esperado. O Compose monta `datasets` para que o avaliador use o arquivo local e grava o resultado em `reports/latest.json`, visível na pasta `projeto/reports` mesmo após o container temporário ser removido. Compare `gate`, `passed` e `failed`; em `results`, confira as dimensões, a resposta e as chamadas observadas. A CI executa as mesmas verificações e bloqueia a mudança quando o quality gate falha.

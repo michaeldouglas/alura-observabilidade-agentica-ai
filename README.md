@@ -9,8 +9,8 @@ Na pasta `parte-2-avaliacao-regressao/projeto`, copie `.env.example` para `.env`
 Para avaliar o dataset e executar os testes em modo mock, sem chamadas pagas à OpenAI:
 
 ```powershell
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
+docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
+docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
 ```
 
 A apresentação da Parte 2 percorre arquitetura, configuração, implementação e demonstração. A Parte 3 evolui o mesmo projeto com métricas, dashboards e confiabilidade.
