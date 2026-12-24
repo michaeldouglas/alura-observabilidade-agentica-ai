@@ -3,6 +3,10 @@ from opentelemetry import trace
 from .telemetry import tracer
 
 
+class PedidoNaoEncontrado(ValueError):
+    """O código consultado não consta na base de pedidos."""
+
+
 ORDERS = {
     "PED-1042": {"status": "em transporte", "previsao": "amanhã"},
     "PED-2081": {"status": "entregue", "previsao": "entregue ontem"},
@@ -16,7 +20,7 @@ ARTICLES = {
 
 
 def _record_tool(name: str, arguments: dict, operation):
-    with tracer.start_as_current_span(f"tool.{name}") as span:
+    with tracer.start_as_current_span(f"tool.{name}", record_exception=False) as span:
         span.set_attribute("agent.tool.name", name)
         span.set_attribute("agent.tool.arguments", str(arguments))
         span.add_event("tool.started")
@@ -45,7 +49,7 @@ def buscar_artigo(termo: str) -> dict:
 def consultar_pedido(codigo: str) -> dict:
     def operation():
         if codigo not in ORDERS:
-            raise ValueError(f"Pedido {codigo} não encontrado")
+            raise PedidoNaoEncontrado(f"Pedido {codigo} não encontrado")
         return {"codigo": codigo, **ORDERS[codigo]}
 
     return _record_tool("consultar_pedido", {"codigo": codigo}, operation)

@@ -1,8 +1,6 @@
 import os
 import re
 
-from opentelemetry import trace
-
 from .telemetry import tracer
 from .tools import (
     abrir_chamado,
@@ -124,13 +122,14 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
                 answer, trajectory = _run_openai_agent(message, request_id)
                 task_completed = bool(answer.strip())
             else:
-                raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
+                raise RuntimeError("AGENT_MODE deve ser 'openai' ou 'mock'.")
+            span.set_attribute("agent.tool.calls", sum("tool" in step for step in trajectory))
             span.set_attribute("agent.trajectory.length", len(trajectory))
             span.set_attribute("agent.task.completed", task_completed)
     finally:
         reset_scenario(scenario_token)
 
-    context = trace.get_current_span().get_span_context()
+    context = span.get_span_context()
     return {
         "answer": answer,
         "trajectory": trajectory,
