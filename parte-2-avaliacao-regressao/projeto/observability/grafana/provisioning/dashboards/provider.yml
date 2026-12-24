@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: curso
+    orgId: 1
+    folder: Curso de agentes
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/files

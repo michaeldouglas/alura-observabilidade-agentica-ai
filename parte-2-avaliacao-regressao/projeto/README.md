@@ -1,6 +1,6 @@
-# Projeto — Parte 2: avaliação e regressão
+# Projeto — Parte 2: observabilidade de métricas e trajetórias
 
-A evolução da Parte 1 acrescenta datasets versionados, avaliação determinística de resposta e trajetória, testes Pytest e um quality gate em CI. O agente continua em Python, LangChain e GPT-6 Luna, com observabilidade no Langfuse self-hosted.
+A evolução da Parte 1 acrescenta métricas Prometheus e um dashboard Grafana ao mesmo agente. O aluno envia solicitações pela API, segue cada execução no Langfuse/Jaeger e compara o padrão agregado no Grafana.
 
 ## Iniciar
 
@@ -14,64 +14,58 @@ Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
-O Compose inicia o agente, Langfuse self-hosted, Jaeger, Postgres, ClickHouse, Redis e MinIO. Langfuse cria automaticamente o usuário local `aluno@curso.local`, a senha `agentes-local-2026`, a organização, o projeto e as chaves usadas pelo agente. A primeira inicialização pode levar alguns minutos.
+O Compose inicia o agente, Langfuse self-hosted, Jaeger, Prometheus, Grafana, Postgres, ClickHouse, Redis e MinIO. Langfuse cria automaticamente o usuário local `aluno@curso.local`, a senha `agentes-local-2026`, a organização, o projeto e as chaves usadas pelo agente. A primeira inicialização pode levar alguns minutos.
 
-Interfaces: API `http://localhost:8000/docs`, Langfuse `http://localhost:3000`, Jaeger `http://localhost:16686`.
+Interfaces: API `http://localhost:8000/docs`, métricas `http://localhost:8000/metrics`, Langfuse `http://localhost:3000`, Jaeger `http://localhost:16686`, Prometheus `http://localhost:9093`, Grafana `http://localhost:3001`.
 
-## Da execução à avaliação no Langfuse
+## Envie solicitações e observe o comportamento
 
-Esta parte continua o agente da Parte 1. O trace mostra o que aconteceu em uma solicitação; o dataset transforma solicitações representativas em casos repetíveis; o experimento executa o mesmo agente em cada caso e grava execução e scores no Langfuse. Assim, uma mudança no agente pode ser comparada com a versão anterior antes de chegar ao aluno ou cliente.
+A Parte 1 ensinou a abrir um trace. Nesta continuação, o mesmo agente expõe métricas operacionais: volume de solicitações, latência da API e duração e resultado de cada ferramenta. O dashboard mostra padrões entre várias requisições; Langfuse e Jaeger continuam sendo o caminho para explicar uma execução específica.
 
-### 1. Publique os casos de avaliação
+### 1. Faça uma solicitação real ao agente
 
-Na pasta `parte-2-avaliacao-regressao/projeto`, envie o dataset versionado do repositório para o Langfuse self-hosted:
+Abra `http://localhost:8000/docs`, expanda `POST /chat` e clique em **Try it out**. Envie:
 
-```powershell
-docker compose run --build --rm --no-deps agente python -m app.langfuse_dataset
+```json
+{
+  "mensagem": "Como faço para redefinir minha senha?"
+}
 ```
 
-Abra **Datasets → agente-suporte-v1** em `http://localhost:3000`. Compare os seis itens com `datasets/support-agent-v1.json`: cada um tem uma entrada, uma resposta esperada, ferramentas e argumentos esperados. O arquivo no Git é a fonte versionada; o Langfuse hospeda os casos e permite comparar execuções.
+Clique em **Execute**. A resposta traz `request_id`, `trace_id`, resposta e trajetória. Essa chamada usa o agente e o modelo definidos no `.env`.
 
-### 2. Rode o agente real sobre esse dataset
+### 2. Siga a mesma solicitação no Langfuse e no Jaeger
 
-```powershell
-docker compose run --build --rm --no-deps agente python -m app.langfuse_experiment
+No Langfuse (`http://localhost:3000`), abra **Traces** e encontre a execução pelo horário, entrada ou `request_id`. Leia geração, ferramenta, argumentos, resposta e duração. No Jaeger (`http://localhost:16686`), procure o serviço `agente-suporte` e abra a trace correspondente; o atributo `request.id` liga as telas. Os traces respondem “o que aconteceu nesta solicitação?”.
+
+### 3. Compare uma execução com a visão de conjunto
+
+Abra `http://localhost:3001` e entre com `admin` / `admin`. O dashboard **Agente — operação e ferramentas** já vem provisionado. Envie mais uma solicitação pela API e aguarde pelo menos dois ciclos de coleta do Prometheus (intervalo de 5 segundos). Observe volume, p95 da API, chamadas por ferramenta e p95 por ferramenta.
+
+`http://localhost:9093` abre a interface do Prometheus; `http://localhost:8000/metrics` mostra os valores expostos pela API. Em Prometheus, use a série `agent_tool_calls_total` para verificar volume e `agent_tool_duration_seconds_bucket` para calcular percentis. O `request_id` fica nos traces, não nos rótulos das métricas: IDs únicos como labels criariam séries demais.
+
+### 4. Gere uma lentidão e investigue
+
+Envie outra solicitação por `POST /chat` no Swagger com o cenário didático:
+
+```json
+{
+  "mensagem": "Como faço para redefinir minha senha?",
+  "cenario": "lentidao_ferramenta"
+}
 ```
 
-O comando usa `OPENAI_API_KEY` e o modelo `gpt-6-luna` configurado no Compose. Ele executa seis solicitações reais, então pode consumir créditos. No Langfuse, abra **Experiments → agente-suporte-baseline** e inspecione cada item: entrada, resposta, trace, chamadas de ferramentas, latência, tokens e cinco scores. O experimento guarda a evidência por caso e fornece uma referência para comparar uma nova execução depois de mudar prompt, modelo ou ferramentas.
+O agente atrasa a execução de `buscar_artigo` em 2,5 segundos. Depois da coleta, veja o p95 subir no Grafana. Abra a execução pelo mesmo `request_id` no Langfuse ou Jaeger e confirme qual span demorou. O painel localiza o padrão; o trace aponta a causa naquela execução.
 
-Os critérios são determinísticos: conclusão da tarefa, conteúdo esperado, seleção/ordem de ferramentas, argumentos e eficiência da trajetória. Uma resposta pode estar certa e ainda falhar se o agente fizer uma chamada redundante.
+### O que o dashboard mede
 
-### 3. Reproduza uma falha sem chamadas pagas
+- `agent_requests_total`: quantidade de solicitações por classe HTTP.
+- `agent_request_duration_seconds`: duração da requisição, incluindo percentis.
+- `agent_tool_calls_total`: volume de chamadas por ferramenta e resultado.
+- `agent_tool_duration_seconds`: duração observada por ferramenta.
 
-A fixture `datasets/repeat-search-regression.json` representa uma busca duplicada. Publique-a como dataset separado para manter intacto o baseline:
+As métricas usam rótulos de baixa cardinalidade (`tool`, `status_class`, `status`). Elas servem para comparar tendências, não para guardar textos ou identificar uma solicitação específica. O conteúdo, os argumentos e a correlação por `request_id` continuam nos traces.
 
-```powershell
-docker compose run --build --rm --no-deps agente python -m app.langfuse_dataset --source datasets/repeat-search-regression.json --name agente-suporte-regressoes
-docker compose run --rm --no-deps agente python -m app.langfuse_experiment --dataset agente-suporte-regressoes --name regressao-busca-duplicada --mode mock
-```
-
-No experimento **regressao-busca-duplicada**, confira o mesmo caso e seus scores: a resposta atende ao critério, mas `trajectory_efficiency` falha porque `buscar_artigo` foi chamada duas vezes. Em produção, uma chamada extra pode aumentar latência e custo, consumir limite de API ou repetir um efeito externo. O valor da regressão é mostrar exatamente que dimensão piorou e em qual caso, para orientar uma correção no agente.
-
-### 4. Transforme um trace real em caso futuro
-
-Na aba **Traces**, abra uma execução interessante da Parte 1 e use **Add to dataset**. Revise o item: mantenha a solicitação em `input.message` e preencha `expected_output` com `answer_contains`, `calls` e `task_completed`, conforme os itens do dataset do curso. A saída observada no trace é evidência para elaborar a expectativa; ela não deve ser aceita automaticamente como resposta correta. Sincronize ou revise o caso antes de incluí-lo em um experimento.
-
-### 5. Preserve um gate reproduzível no CI
-
-Langfuse é onde comparamos experimentos e investigamos traces. Para o bloqueio automático de pull requests, o projeto mantém também a avaliação determinística local e os testes:
-
-```powershell
-docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
-docker compose run --build --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
-```
-
-A avaliação padrão gera `reports/latest.json` (6 de 6 casos aprovados). O relatório é artefato de diagnóstico do gate, não o resultado didático principal. Para ver o gate falhar na regressão controlada:
-
-```powershell
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate --dataset datasets/repeat-search-regression.json --report reports/duplicate-call-regression.json
-```
-
-O código de saída `1` e `gate: FAIL` são esperados nesse último comando. A GitHub Actions roda o dataset padrão e Pytest em push e pull request; uma regressão reproduzível bloqueia o merge até o comportamento voltar a cumprir os critérios.
+A Parte 3 usa uma execução observada para criar casos de regressão e decidir se uma mudança pode ser publicada.
 
 Para parar a stack: `docker compose down`. Para apagar os dados locais dos serviços: `docker compose down -v`.

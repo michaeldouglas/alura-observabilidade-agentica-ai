@@ -1,14 +1,22 @@
 # Observabilidade e monitoramento para Agentic AI
 
-A Parte 3 fecha a trilha com o projeto integrado: o agente Python/LangChain com GPT-6 Luna, observabilidade no Langfuse e Jaeger, avaliação automatizada, Prometheus, Grafana e mecanismos de confiabilidade.
+A trilha evolui o mesmo agente Python, LangChain e GPT-6 Luna do primeiro trace até a operação confiável em produção.
 
-## Início rápido
+- **Parte 1 — Observabilidade:** enviar solicitações e acompanhar agente e ferramentas no Langfuse e Jaeger.
+- **Parte 2 — Métricas e trajetórias:** agregar volume e latência com Prometheus/Grafana e voltar ao trace para investigar uma execução.
+- **Parte 3 — Confiabilidade:** transformar falhas observadas em avaliações e regressões, definir SLOs, alertas e resposta a incidentes, e aplicar controles de segurança.
 
-Na pasta `parte-3-producao-confiabilidade/projeto`, copie `.env.example` para `.env`, informe somente `OPENAI_API_KEY` e execute `docker compose up --build -d`. O próprio Compose inicia todos os serviços, incluindo Grafana, Prometheus, Langfuse self-hosted, os serviços de apoio do Langfuse, Jaeger e a API.
+## Projeto integrado
 
-O Langfuse provisiona a conta, organização, projeto e chaves locais durante a inicialização. Não é necessário editar outros arquivos de ambiente nem rodar scripts externos.
+A pasta `parte-3-producao-confiabilidade/projeto/` contém a evolução completa. Na pasta, copie `.env.example` para `.env`, informe `OPENAI_API_KEY` e suba tudo:
 
-O projeto integrado final está em `parte-3-producao-confiabilidade/projeto/`; essa mesma pasta é a base que chega a `main`.
+```powershell
+Copy-Item .env.example .env
+# Edite .env e informe OPENAI_API_KEY
+docker compose up --build -d
+```
+
+O Compose inicia agente, Langfuse self-hosted e serviços de apoio, Jaeger, Prometheus e Grafana. A conta e as chaves locais do Langfuse são provisionadas automaticamente.
 
 - API: `http://localhost:8000/docs`
 - Langfuse: `http://localhost:3000`
@@ -16,4 +24,4 @@ O projeto integrado final está em `parte-3-producao-confiabilidade/projeto/`; e
 - Prometheus: `http://localhost:9093`
 - Grafana: `http://localhost:3001` (admin / admin)
 
-Para avaliar e executar Pytest sem chamadas pagas à OpenAI, use os comandos descritos em `parte-3-producao-confiabilidade/projeto/README.md`. Para parar a stack, execute `docker compose down`; acrescente `-v` para apagar os dados locais.
+Comece enviando uma solicitação pelo `POST /chat`. Use o `request_id` para seguir o trace e compare a execução com as métricas agregadas. Cada apresentação conduz a aula em quatro blocos de dez slides: arquitetura, configuração, instrumentação e demonstração.
