@@ -28,7 +28,7 @@ Abra `http://localhost:8000/docs`, expanda `POST /chat` e clique em **Try it out
 
 ```json
 {
-  "mensagem": "Como faço para redefinir minha senha?"
+  "mensagem": "Use buscar_artigo com o termo senha e explique como redefinir minha senha."
 }
 ```
 
@@ -50,12 +50,16 @@ Envie outra solicitação por `POST /chat` no Swagger com o cenário didático:
 
 ```json
 {
-  "mensagem": "Como faço para redefinir minha senha?",
+  "mensagem": "Use buscar_artigo com o termo senha e explique como redefinir minha senha.",
   "cenario": "lentidao_ferramenta"
 }
 ```
 
-O agente atrasa a execução de `buscar_artigo` em 2,5 segundos. Depois da coleta, veja o p95 subir no Grafana. Abra a execução pelo mesmo `request_id` no Langfuse ou Jaeger e confirme qual span demorou. O painel localiza o padrão; o trace aponta a causa naquela execução.
+Confira se `trajectory` inclui `buscar_artigo`. A chamada recebe 2,5 segundos de espera. No Jaeger, abra o novo `trace_id` e procure `demo.injected_latency` no span `tool.buscar_artigo`. No Grafana, compare os percentis da API e da ferramenta. Uma única chamada lenta pode ter pouco efeito no p95.
+
+### 5. Confirme a recuperação
+
+Em **Examples**, volte a **Buscar o artigo de senha** e execute o pedido sem `cenario`. Compare as três durações no Jaeger. O último span já pode ter voltado ao normal enquanto o p95 ainda considera a execução lenta na janela de cinco minutos.
 
 ### O que o dashboard mede
 
