@@ -4,9 +4,6 @@ services:
     build: .
     ports:
       - "8000:8000"
-    volumes:
-      - ./datasets:/app/datasets:ro
-      - ./reports:/app/reports
     environment:
       AGENT_MODE: ${AGENT_MODE:-openai}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -28,6 +25,34 @@ services:
     ports:
       - "16686:16686"
       - "4317:4317"
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9093:9090"
+    depends_on:
+      - agente
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
 
   # Serviços self-hosted do Langfuse
   langfuse-worker:
@@ -314,6 +339,10 @@ services:
       - langfuse_postgres_data:/var/lib/postgresql/data
 
 volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
   langfuse_postgres_data:
     driver: local
   langfuse_clickhouse_data:

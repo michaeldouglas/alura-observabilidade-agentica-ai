@@ -60,7 +60,7 @@ def run_experiment(dataset_name: str, experiment_name: str, mode: str):
         metadata={
             "agent_mode": mode,
             "model": os.getenv("OPENAI_MODEL", "gpt-6-luna") if mode == "openai" else "mock",
-            "course_part": "parte-2",
+            "course_part": "parte-3",
         },
     )
     langfuse.flush()

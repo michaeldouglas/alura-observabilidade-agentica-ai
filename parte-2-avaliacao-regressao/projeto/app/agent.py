@@ -4,7 +4,14 @@ import re
 from opentelemetry import trace
 
 from .telemetry import tracer
-from .tools import abrir_chamado, buscar_artigo, consultar_pedido, langchain_tools
+from .tools import (
+    abrir_chamado,
+    buscar_artigo,
+    consultar_pedido,
+    langchain_tools,
+    reset_scenario,
+    set_scenario,
+)
 
 
 def _run_mock_agent(message: str, scenario: str | None = None) -> tuple[str, list[dict]]:
@@ -65,7 +72,7 @@ def _run_openai_agent(message: str, request_id: str) -> tuple[str, list[dict]]:
             "callbacks": callbacks,
             "run_name": "agente-suporte",
             "metadata": {
-                "course_part": "parte-1",
+                "course_part": "parte-2",
                 "agent_mode": "openai",
                 "request_id": request_id,
             },
@@ -95,27 +102,33 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
     if mode == "openai" and not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("Configure OPENAI_API_KEY no arquivo .env antes de chamar o agente.")
 
-    with tracer.start_as_current_span("agent.run") as span:
-        span.set_attribute("agent.name", "agente-suporte")
-        span.set_attribute("agent.mode", mode)
-        span.set_attribute("agent.input.length", len(message))
-        if mode == "mock":
-            answer, trajectory = _run_mock_agent(message, scenario)
-            text = message.lower()
-            task_completed = any(
-                term in text
-                for term in (
-                    "pedido", "entrega", "senha", "pagamento", "erro", "falha",
-                    "você pode ajudar", "voce pode ajudar",
+    scenario_token = set_scenario(scenario)
+    try:
+        with tracer.start_as_current_span("agent.run") as span:
+            span.set_attribute("agent.name", "agente-suporte")
+            span.set_attribute("agent.mode", mode)
+            span.set_attribute("agent.input.length", len(message))
+            span.set_attribute("agent.scenario", scenario or "normal")
+            span.set_attribute("request.id", request_id)
+            if mode == "mock":
+                answer, trajectory = _run_mock_agent(message, scenario)
+                text = message.lower()
+                task_completed = any(
+                    term in text
+                    for term in (
+                        "pedido", "entrega", "senha", "pagamento", "erro", "falha",
+                        "você pode ajudar", "voce pode ajudar",
+                    )
                 )
-            )
-        elif mode == "openai":
-            answer, trajectory = _run_openai_agent(message, request_id)
-            task_completed = bool(answer.strip())
-        else:
-            raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
-        span.set_attribute("agent.trajectory.length", len(trajectory))
-        span.set_attribute("agent.task.completed", task_completed)
+            elif mode == "openai":
+                answer, trajectory = _run_openai_agent(message, request_id)
+                task_completed = bool(answer.strip())
+            else:
+                raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
+            span.set_attribute("agent.trajectory.length", len(trajectory))
+            span.set_attribute("agent.task.completed", task_completed)
+    finally:
+        reset_scenario(scenario_token)
 
     context = trace.get_current_span().get_span_context()
     return {

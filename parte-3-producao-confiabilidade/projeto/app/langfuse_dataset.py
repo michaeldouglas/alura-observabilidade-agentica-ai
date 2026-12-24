@@ -41,7 +41,7 @@ def sync_dataset(source: Path, name: str, description: str) -> int:
             metadata={
                 "case_id": case["id"],
                 "source": source.name,
-                "course_part": "parte-2",
+                "course_part": "parte-3",
             },
         )
 
