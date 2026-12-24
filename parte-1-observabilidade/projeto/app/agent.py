@@ -1,8 +1,6 @@
 import os
 import re
 
-from opentelemetry import trace
-
 from .telemetry import tracer
 from .tools import abrir_chamado, buscar_artigo, consultar_pedido, langchain_tools
 
@@ -94,6 +92,7 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
         raise RuntimeError("Configure OPENAI_API_KEY no arquivo .env antes de chamar o agente.")
 
     with tracer.start_as_current_span("agent.run") as span:
+        span.set_attribute("request.id", request_id)
         span.set_attribute("agent.name", "agente-suporte")
         span.set_attribute("agent.mode", mode)
         span.set_attribute("agent.input.length", len(message))
@@ -102,11 +101,11 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
         elif mode == "openai":
             answer, trajectory = _run_openai_agent(message, request_id)
         else:
-            raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
+            raise RuntimeError("AGENT_MODE deve ser 'openai' ou 'mock'.")
         span.set_attribute("agent.trajectory.length", len(trajectory))
-        span.set_attribute("agent.task.completed", True)
+        span.set_attribute("agent.tool.calls", sum("tool" in step for step in trajectory))
 
-    context = trace.get_current_span().get_span_context()
+    context = span.get_span_context()
     return {
         "answer": answer,
         "trajectory": trajectory,
