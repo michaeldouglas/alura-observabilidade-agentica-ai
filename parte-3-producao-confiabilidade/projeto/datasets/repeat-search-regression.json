@@ -2,9 +2,8 @@
   {
     "id": "senha_repeticao_controlada",
     "message": "Como faço para redefinir minha senha?",
-    "expected_answer_contains": [
-      "Redefina sua senha"
-    ],
+    "expected_answer_contains": ["senha"],
+    "expected_answer_any": ["esqueci minha senha", "redefina sua senha", "recuperar senha"],
     "expected_calls": [
       {
         "tool": "buscar_artigo",

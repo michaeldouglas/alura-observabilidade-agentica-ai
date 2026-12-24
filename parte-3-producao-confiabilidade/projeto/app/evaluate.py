@@ -1,6 +1,6 @@
 import argparse
 import json
-import os
+import unicodedata
 from pathlib import Path
 
 from .agent import run_agent
@@ -11,6 +11,20 @@ DEFAULT_DATASET = PROJECT_ROOT / "datasets" / "support-agent-v1.json"
 DEFAULT_REPORT = PROJECT_ROOT / "reports" / "latest.json"
 
 
+def _normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).casefold()
+    return " ".join(text.split())
+
+
+def _answer_matches(case: dict, answer: str) -> bool:
+    text = _normalize(answer)
+    required = case["expected_answer_contains"]
+    alternatives = case.get("expected_answer_any", [])
+    return all(_normalize(item) in text for item in required) and (
+        not alternatives or any(_normalize(item) in text for item in alternatives)
+    )
+
+
 def evaluate_case(case: dict, result: dict) -> dict:
     actual_calls = [
         {"tool": step["tool"], "arguments": step["arguments"]}
@@ -19,10 +33,7 @@ def evaluate_case(case: dict, result: dict) -> dict:
     ]
     dimensions = {
         "task_completion": result.get("task_completed") == case["task_completed"],
-        "answer_criteria": all(
-            phrase.lower() in result["answer"].lower()
-            for phrase in case["expected_answer_contains"]
-        ),
+        "answer_criteria": _answer_matches(case, result["answer"]),
         "tool_selection_and_order": [call["tool"] for call in actual_calls]
         == [call["tool"] for call in case["expected_calls"]],
         "tool_arguments": actual_calls == case["expected_calls"],
@@ -40,11 +51,10 @@ def evaluate_case(case: dict, result: dict) -> dict:
 
 
 def run_evaluation(dataset_path: Path = DEFAULT_DATASET) -> dict:
-    os.environ["AGENT_MODE"] = "mock"
     cases = json.loads(dataset_path.read_text(encoding="utf-8"))
     results = []
     for case in cases:
-        result = run_agent(case["message"], case.get("scenario"))
+        result = run_agent(case["message"], case.get("scenario"), mode="mock")
         results.append(evaluate_case(case, result))
 
     passed = sum(result["passed"] for result in results)

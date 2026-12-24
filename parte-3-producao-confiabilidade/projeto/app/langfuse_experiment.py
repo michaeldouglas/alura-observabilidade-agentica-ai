@@ -32,8 +32,9 @@ def evaluate_dimension(name: str):
     return evaluator
 
 
-def run_experiment(dataset_name: str, experiment_name: str, mode: str):
-    os.environ["AGENT_MODE"] = mode
+def run_experiment(
+    dataset_name: str, experiment_name: str, mode: str, *, reuse_article: bool = False
+):
     langfuse = get_client()
     dataset = langfuse.get_dataset(dataset_name)
 
@@ -44,11 +45,14 @@ def run_experiment(dataset_name: str, experiment_name: str, mode: str):
             "id": metadata.get("case_id", item.id),
             "message": item.input["message"],
             "expected_answer_contains": expected["answer_contains"],
+            "expected_answer_any": expected.get("answer_any", []),
             "expected_calls": expected["calls"],
             "task_completed": expected["task_completed"],
             "scenario": item.input.get("scenario"),
         }
-        result = run_agent(case["message"], case.get("scenario"))
+        result = run_agent(
+            case["message"], case.get("scenario"), mode=mode, reuse_article=reuse_article
+        )
         return evaluate_case(case, result)
 
     result = dataset.run_experiment(
@@ -59,6 +63,7 @@ def run_experiment(dataset_name: str, experiment_name: str, mode: str):
         max_concurrency=1,
         metadata={
             "agent_mode": mode,
+            "reuse_article": reuse_article,
             "model": os.getenv("OPENAI_MODEL", "gpt-6-luna") if mode == "openai" else "mock",
             "course_part": "parte-3",
         },
@@ -79,7 +84,8 @@ def main() -> None:
     result = run_experiment(args.dataset, args.name, args.mode)
     print(result.format(include_item_results=True))
     if result.experiment_url:
-        print(f"Abra a comparação no Langfuse: {result.experiment_url}")
+        url = result.experiment_url.replace("http://langfuse-web:3000/", "http://localhost:3000/")
+        print(f"Abra a comparação no Langfuse: {url}")
 
 
 if __name__ == "__main__":

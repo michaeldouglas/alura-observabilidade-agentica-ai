@@ -26,40 +26,54 @@ O Compose inicia agente, Langfuse self-hosted e serviços de apoio, Jaeger, Prom
 4. Repita a chamada com **Comparar a busca com atraso de 2,5 s**. Na Parte 2, a ferramenta concentrava a espera. Aqui, o evento `demo.injected_latency` aparece em `agent.run`, antes da decisão do agente.
 5. Retorne ao exemplo sem atraso e confira o novo trace. Uma chamada lenta isolada pode não disparar o alerta. O p95 dos últimos cinco minutos precisa superar dois segundos por cinco minutos seguidos.
 
-## 3. Guarde casos observados em um dataset Langfuse
+## 3. Compare as versões no Langfuse
 
-O dataset do projeto versiona entradas e expectativas. Sincronize os casos para que o Langfuse possa executar e comparar o agente por item:
+Com os serviços ativos, execute na pasta `projeto` o comando abaixo. A comparação usa o agente simulado e não consome créditos da OpenAI.
 
 ```sh
-docker compose run --rm --no-deps agente python -m app.langfuse_dataset
+docker compose run --rm --no-deps agente python -m app.compare
 ```
 
-No Langfuse, abra **Datasets → agente-suporte-v1** e compare um item com `datasets/support-agent-v1.json`. Para transformar uma execução de produção em teste, use **Add to dataset** em um trace, revise a expectativa e normalize o item para os campos do dataset do curso.
+1. No [Langfuse](http://localhost:3000), abra **Datasets**. O conjunto `agente-suporte-v1` contém sete casos de referência. O conjunto `agente-suporte-regressoes` isola uma segunda tentativa de buscar o mesmo artigo na mesma conversa.
+2. Em **Experiments**, abra `referencia-suporte` e examine o caso `ajuda_senha`. Ele espera uma única chamada a `buscar_artigo` com o termo `senha`.
+3. Selecione `v1-busca-duplicada` em **Baseline** e `v2-busca-reutilizada` em **Compare**. Compare as notas de conteúdo e de eficiência.
 
-## 4. Rode o mesmo agente como experimento
+| Evidência | v1 | v2 |
+| --- | --- | --- |
+| Buscas realizadas | 2 | 1 |
+| Orientação ao usuário | Correta | Idêntica |
+| Eficiência da trajetória | 0 | 1 |
+| Resultado esperado | FAIL | PASS |
+
+O comando verifica a referência, reproduz a falha intencional e confere a correção. A v2 guarda o último artigo apenas durante a requisição simulada. Cada nova conversa faz a própria busca. A abertura de chamados e o agente conectado à OpenAI seguem sem esse reaproveitamento.
+
+### Como interpretar uma nota zero
+
+Em `datasets/support-agent-v1.json`, o caso de senha exige os termos de `expected_answer_contains` e aceita uma das alternativas de `expected_answer_any`. Assim, “Esqueci minha senha” também passa. Essa verificação textual pode rejeitar outras formulações válidas ou aceitar uma resposta que contenha as palavras certas em outro contexto. Revise o trace antes de mudar o critério.
+
+A conclusão da tarefa é um indicador simples. Uma recusa reconhecida ou uma resposta vazia conta como tarefa não concluída. Se a expectativa do caso era recusar, o critério de conclusão passa. A nota de argumentos compara a lista inteira de chamadas. Uma duplicação pode afetar a ordem, os argumentos e a eficiência ao mesmo tempo.
+
+## 4. Verifique a mudança antes de publicar
+
+O CI executa os sete casos de referência e a suíte de testes. Para repetir as verificações localmente, com o agente simulado, use os comandos abaixo.
+
+```sh
+docker compose run --rm --no-deps agente python -m app.evaluate
+docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
+```
+
+O teste da correção conta as chamadas reais da ferramenta local em duas conversas independentes. Ele falha se o agente repetir a busca ou compartilhar o artigo entre conversas.
+
+## 5. Experimento opcional com o modelo real
+
+Depois da comparação, o conjunto de referência já está disponível. Para publicar os sete casos separadamente ou atualizar as expectativas depois de editar o JSON, rode `docker compose run --rm --no-deps agente python -m app.langfuse_dataset`.
+
+O comando a seguir usa a chave da OpenAI e pode consumir créditos.
 
 ```sh
 docker compose run --rm --no-deps agente python -m app.langfuse_experiment
 ```
 
-O experimento processa sete casos e pode consumir créditos da OpenAI. Para executar a versão simulada, acrescente `--mode mock` ao comando. Em **Experiments → agente-suporte-baseline**, abra itens, traces e scores de conclusão, resposta, ferramentas, argumentos e eficiência. Compare com uma execução posterior para verificar o impacto de uma mudança.
-
-## 5. Simule uma regressão e veja a consequência
-
-Publique o caso controlado de busca duplicada como dataset separado e rode-o em modo mock:
-
-```sh
-docker compose run --rm --no-deps agente python -m app.langfuse_dataset --source datasets/repeat-search-regression.json --name agente-suporte-regressoes
-docker compose run --rm --no-deps agente python -m app.langfuse_experiment --dataset agente-suporte-regressoes --name regressao-busca-duplicada --mode mock
-```
-
-A resposta continua correta, mas `trajectory_efficiency` falha porque a ferramenta foi chamada duas vezes. Em seguida, rode o gate local do CI, também sem chamadas pagas:
-
-```sh
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
-docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
-```
-
-O CI executa as verificações a cada push e pull request. Os sete casos de referência devem passar. Um teste separado confirma que o avaliador detecta a busca duplicada.
+Abra `agente-suporte-baseline` no Langfuse e investigue diferenças por caso. Repita com `--mode mock` para obter uma referência determinística. Antes de publicar uma mudança, confira a versão do prompt, os argumentos e a resposta. Depois, acompanhe os mesmos indicadores de latência e erro e compare com a versão anterior.
 
 Para encerrar os serviços e preservar os dados locais, execute `docker compose down`.
