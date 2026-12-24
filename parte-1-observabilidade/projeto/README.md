@@ -6,11 +6,9 @@ Agente de suporte em Python, LangChain e OpenAI com ferramentas para consultar p
 
 Pré-requisitos: Docker Desktop atualizado com Docker Compose v2.20.3 ou superior, pelo menos 16 GiB de memória disponível e uma chave de API da OpenAI.
 
-Na pasta `parte-1-observabilidade/projeto`, copie `.env.example` para `.env`, preencha apenas `OPENAI_API_KEY` e suba tudo com um comando:
+Na pasta `parte-1-observabilidade/projeto`, crie `.env` a partir de `.env.example` se o arquivo ainda não existir. Depois, preencha apenas `OPENAI_API_KEY` e suba tudo com o comando abaixo.
 
-```powershell
-Copy-Item .env.example .env
-# Edite .env e informe OPENAI_API_KEY
+```sh
 docker compose up --build -d
 ```
 
@@ -30,7 +28,7 @@ No Langfuse, filtre pelo nome `agente-suporte` e inspecione a geração, ferrame
 
 ## Parar
 
-```powershell
+```sh
 docker compose down
 ```
 
