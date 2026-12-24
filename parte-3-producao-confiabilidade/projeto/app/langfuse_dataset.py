@@ -35,6 +35,7 @@ def sync_dataset(source: Path, name: str, description: str) -> int:
             },
             expected_output={
                 "answer_contains": case["expected_answer_contains"],
+                "answer_any": case.get("expected_answer_any", []),
                 "calls": case["expected_calls"],
                 "task_completed": case["task_completed"],
             },
