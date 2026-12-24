@@ -1,16 +1,14 @@
 # Projeto — Parte 2: observabilidade de métricas e trajetórias
 
-A evolução da Parte 1 acrescenta métricas Prometheus e um dashboard Grafana ao mesmo agente. O aluno envia solicitações pela API, segue cada execução no Langfuse/Jaeger e compara o padrão agregado no Grafana.
+A evolução da Parte 1 acrescenta métricas Prometheus e um dashboard Grafana ao mesmo agente. Envie uma pergunta pela API, acompanhe a execução no Langfuse e no Jaeger e compare os tempos no Grafana.
 
 ## Iniciar
 
 Pré-requisitos: Docker Desktop atualizado com Compose v2.20.3 ou superior, pelo menos 16 GiB de memória disponível e uma chave de API da OpenAI.
 
-Na pasta `parte-2-avaliacao-regressao/projeto`, copie `.env.example` para `.env`, informe somente `OPENAI_API_KEY` e execute:
+Na pasta `parte-2-avaliacao-regressao/projeto`, crie `.env` a partir de `.env.example` se o arquivo ainda não existir. Depois, informe somente `OPENAI_API_KEY` e execute o comando abaixo.
 
-```powershell
-Copy-Item .env.example .env
-# Edite .env e informe OPENAI_API_KEY
+```sh
 docker compose up --build -d
 ```
 
@@ -36,7 +34,7 @@ Clique em **Execute**. A resposta traz `request_id`, `trace_id`, resposta e traj
 
 ### 2. Siga a mesma solicitação no Langfuse e no Jaeger
 
-No Langfuse (`http://localhost:3000`), abra **Traces** e encontre a execução pelo horário, entrada ou `request_id`. Leia geração, ferramenta, argumentos, resposta e duração. No Jaeger (`http://localhost:16686`), procure o serviço `agente-suporte` e abra a trace correspondente; o atributo `request.id` liga as telas. Os traces respondem “o que aconteceu nesta solicitação?”.
+No Langfuse (`http://localhost:3000`), abra **Tracing** e encontre a execução pelo horário, entrada ou `request_id`. Leia geração, ferramenta, argumentos, resposta e duração. No Jaeger (`http://localhost:16686`), procure o serviço `agente-suporte` e abra o trace correspondente. O atributo `request.id` liga as telas. Os traces respondem “o que aconteceu nesta solicitação?”.
 
 ### 3. Compare uma execução com a visão de conjunto
 
@@ -69,7 +67,5 @@ Em **Examples**, volte a **Buscar o artigo de senha** e execute o pedido sem `ce
 - `agent_tool_duration_seconds`: duração observada por ferramenta.
 
 As métricas usam rótulos de baixa cardinalidade (`tool`, `status_class`, `status`). Elas servem para comparar tendências, não para guardar textos ou identificar uma solicitação específica. O conteúdo, os argumentos e a correlação por `request_id` continuam nos traces.
-
-A Parte 3 usa uma execução observada para criar casos de regressão e decidir se uma mudança pode ser publicada.
 
 Para parar a stack: `docker compose down`. Para apagar os dados locais dos serviços: `docker compose down -v`.
