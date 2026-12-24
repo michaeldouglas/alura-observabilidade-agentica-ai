@@ -1,27 +1,31 @@
 # Observabilidade e monitoramento para Agentic AI
 
-A trilha evolui o mesmo agente Python, LangChain e GPT-6 Luna do primeiro trace até a operação confiável em produção.
+O curso acompanha a evolução de um agente de suporte em Python com LangChain e OpenAI. Cada pasta contém uma versão completa do agente e sua apresentação.
 
-- **Parte 1 — Observabilidade:** enviar solicitações e acompanhar agente e ferramentas no Langfuse e Jaeger.
-- **Parte 2 — Métricas e trajetórias:** agregar volume e latência com Prometheus/Grafana e voltar ao trace para investigar uma execução.
-- **Parte 3 — Confiabilidade:** transformar falhas observadas em avaliações e regressões, definir SLOs, alertas e resposta a incidentes, e aplicar controles de segurança.
+## Etapas disponíveis
 
-## Projeto integrado
+- [Parte 1 · Observabilidade](parte-1-observabilidade/aula.html) — Consulte o pedido PED-1042. Confira os argumentos e a resposta no Langfuse e acompanhe os tempos no Jaeger. [Guia do projeto](parte-1-observabilidade/projeto/README.md)
+- [Parte 2 · Métricas e latência](parte-2-avaliacao-regressao/aula.html) — Repita a busca de um artigo com e sem atraso. Compare as métricas do Prometheus no Grafana e localize a espera no trace. [Guia do projeto](parte-2-avaliacao-regressao/projeto/README.md)
+- [Parte 3 · Confiabilidade em produção](parte-3-producao-confiabilidade/aula.html) — Investigue um alerta, avalie os casos no Langfuse e verifique regressões antes de publicar uma mudança. [Guia do projeto](parte-3-producao-confiabilidade/projeto/README.md)
 
-A pasta `parte-3-producao-confiabilidade/projeto/` contém a evolução completa. Na pasta, copie `.env.example` para `.env`, informe `OPENAI_API_KEY` e suba tudo:
+## Como executar a Parte 3
 
-```powershell
-Copy-Item .env.example .env
-# Edite .env e informe OPENAI_API_KEY
+1. Abra `parte-3-producao-confiabilidade/aula.html` no navegador para acompanhar a aula.
+2. No terminal, entre em `parte-3-producao-confiabilidade/projeto`.
+3. Se ainda não tiver um `.env` nessa pasta, copie `.env.example` para `.env`. Preencha apenas `OPENAI_API_KEY`.
+4. Com o Docker em execução, inicie os serviços.
+
+```sh
 docker compose up --build -d
 ```
 
-O Compose inicia agente, Langfuse self-hosted e serviços de apoio, Jaeger, Prometheus e Grafana. A conta e as chaves locais do Langfuse são provisionadas automaticamente.
+Abra o [Swagger](http://localhost:8000/docs), expanda `POST /chat` e clique em **Try it out**. Escolha **Buscar o artigo de senha** e clique em **Execute**. As chamadas reais à OpenAI podem consumir créditos.
 
-- API: `http://localhost:8000/docs`
-- Langfuse: `http://localhost:3000`
-- Jaeger: `http://localhost:16686`
-- Prometheus: `http://localhost:9093`
-- Grafana: `http://localhost:3001` (admin / admin)
+- [Langfuse](http://localhost:3000) — abra **Agente de Suporte → Tracing** com `aluno@curso.local` e `agentes-local-2026`.
+- [Jaeger](http://localhost:16686) — procure o `trace_id` devolvido pela API.
+- [Grafana](http://localhost:3001) — entre com `admin` / `admin` e abra **Curso de agentes → Agente de suporte — SLOs e custos**.
+- [Prometheus](http://localhost:9093/alerts) — acompanhe o estado das regras de alerta.
 
-Comece enviando uma solicitação pelo `POST /chat`. Use o `request_id` para seguir o trace e compare a execução com as métricas agregadas. Cada apresentação conduz a aula em quatro blocos de dez slides: arquitetura, configuração, instrumentação e demonstração.
+Use as credenciais de demonstração apenas no ambiente local. Para encerrar os serviços, execute `docker compose down` na mesma pasta.
+
+Para rever outra parte, pare primeiro os serviços da etapa atual. As versões usam as mesmas portas.

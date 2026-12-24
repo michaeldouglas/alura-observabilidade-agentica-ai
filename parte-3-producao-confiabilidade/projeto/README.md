@@ -4,11 +4,9 @@ A Parte 3 fecha a evolução iniciada na Parte 1. O mesmo agente recebe uma soli
 
 ## 1. Suba o ambiente
 
-Na pasta `parte-3-producao-confiabilidade/projeto`, copie `.env.example` para `.env`, preencha `OPENAI_API_KEY` e execute:
+Na pasta `parte-3-producao-confiabilidade/projeto`, crie `.env` a partir de `.env.example` se o arquivo ainda não existir. Depois, preencha `OPENAI_API_KEY` e execute o comando abaixo.
 
-```powershell
-Copy-Item .env.example .env
-# Edite .env e informe OPENAI_API_KEY
+```sh
 docker compose up --build -d
 ```
 
@@ -20,52 +18,48 @@ O Compose inicia agente, Langfuse self-hosted e serviços de apoio, Jaeger, Prom
 - Prometheus: `http://localhost:9093`
 - Grafana: `http://localhost:3001` (admin / admin)
 
-## 2. Gere e investigue um trace
+## 2. Investigue a espera no atendimento de senha
 
-No Swagger, abra `POST /chat`, clique **Try it out** e envie:
-
-```json
-{
-  "mensagem": "Estou com erro no pagamento, preciso de ajuda."
-}
-```
-
-Clique **Execute**. Copie `request_id` da resposta. No Langfuse, abra **Traces** e percorra entrada, geração, busca de artigo, abertura de chamado e resposta. No Jaeger, localize o mesmo `request.id`. No Grafana, confira o efeito nas métricas.
+1. No [Swagger](http://localhost:8000/docs), abra `POST /chat`, clique em **Try it out**, selecione **Buscar o artigo de senha** e clique em **Execute**.
+2. Guarde o `request_id` e o `trace_id`. No Langfuse, abra **Tracing** e confira as versões do agente e do prompt em **Metadata**. No Jaeger, compare `agent.run` e `tool.buscar_artigo`.
+3. No Grafana, abra **Curso de agentes → Agente de suporte — SLOs e custos**. Confira a regra `LatenciaP95AcimaDoSLO` no [Prometheus](http://localhost:9093/alerts).
+4. Repita a chamada com **Comparar a busca com atraso de 2,5 s**. Na Parte 2, a ferramenta concentrava a espera. Aqui, o evento `demo.injected_latency` aparece em `agent.run`, antes da decisão do agente.
+5. Retorne ao exemplo sem atraso e confira o novo trace. Uma chamada lenta isolada pode não disparar o alerta. O p95 dos últimos cinco minutos precisa superar dois segundos por cinco minutos seguidos.
 
 ## 3. Guarde casos observados em um dataset Langfuse
 
 O dataset do projeto versiona entradas e expectativas. Sincronize os casos para que o Langfuse possa executar e comparar o agente por item:
 
-```powershell
-docker compose run --build --rm --no-deps agente python -m app.langfuse_dataset
+```sh
+docker compose run --rm --no-deps agente python -m app.langfuse_dataset
 ```
 
 No Langfuse, abra **Datasets → agente-suporte-v1** e compare um item com `datasets/support-agent-v1.json`. Para transformar uma execução de produção em teste, use **Add to dataset** em um trace, revise a expectativa e normalize o item para os campos do dataset do curso.
 
 ## 4. Rode o mesmo agente como experimento
 
-```powershell
+```sh
 docker compose run --rm --no-deps agente python -m app.langfuse_experiment
 ```
 
-O comando executa sete casos usando GPT-6 Luna e sua `OPENAI_API_KEY`; pode consumir créditos. Em **Experiments → agente-suporte-baseline**, abra itens, traces e scores de conclusão, resposta, ferramentas, argumentos e eficiência. Compare com uma execução posterior para verificar o impacto de uma mudança.
+O experimento processa sete casos e pode consumir créditos da OpenAI. Para executar a versão simulada, acrescente `--mode mock` ao comando. Em **Experiments → agente-suporte-baseline**, abra itens, traces e scores de conclusão, resposta, ferramentas, argumentos e eficiência. Compare com uma execução posterior para verificar o impacto de uma mudança.
 
 ## 5. Simule uma regressão e veja a consequência
 
 Publique o caso controlado de busca duplicada como dataset separado e rode-o em modo mock:
 
-```powershell
+```sh
 docker compose run --rm --no-deps agente python -m app.langfuse_dataset --source datasets/repeat-search-regression.json --name agente-suporte-regressoes
 docker compose run --rm --no-deps agente python -m app.langfuse_experiment --dataset agente-suporte-regressoes --name regressao-busca-duplicada --mode mock
 ```
 
 A resposta continua correta, mas `trajectory_efficiency` falha porque a ferramenta foi chamada duas vezes. Em seguida, rode o gate local do CI, também sem chamadas pagas:
 
-```powershell
+```sh
 docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m app.evaluate
 docker compose run --rm --no-deps -e AGENT_MODE=mock agente python -m pytest -q
 ```
 
-O CI executa os mesmos critérios em push e pull request. O valor do conjunto de avaliação é impedir que uma correção de uma falha quebre um comportamento já observado e considerado correto.
+O CI executa as verificações a cada push e pull request. Os sete casos de referência devem passar. Um teste separado confirma que o avaliador detecta a busca duplicada.
 
-Para parar a stack: `docker compose down`. Para remover também os dados locais: `docker compose down -v`.
+Para encerrar os serviços e preservar os dados locais, execute `docker compose down`.
