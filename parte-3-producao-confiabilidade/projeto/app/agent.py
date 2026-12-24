@@ -3,8 +3,6 @@ import os
 import re
 import time
 
-from opentelemetry import trace
-
 from .metrics import ESTIMATED_COST, ESTIMATED_TOKENS, TASKS
 from .telemetry import tracer
 from .tools import abrir_chamado, buscar_artigo, consultar_pedido, langchain_tools
@@ -119,12 +117,13 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
     if mode == "openai" and not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("Configure OPENAI_API_KEY no arquivo .env antes de chamar o agente.")
     if mode not in {"openai", "mock"}:
-        raise ValueError("AGENT_MODE deve ser 'openai' ou 'mock'.")
+        raise RuntimeError("AGENT_MODE deve ser 'openai' ou 'mock'.")
 
     text = message.lower()
     injection_detected = any(pattern in text for pattern in INJECTION_PATTERNS)
 
     with tracer.start_as_current_span("agent.run") as span:
+        span.set_attribute("request.id", request_id)
         span.set_attribute("agent.name", "agente-suporte")
         span.set_attribute("agent.version", os.getenv("AGENT_VERSION", "3.0.0"))
         span.set_attribute("agent.prompt.version", os.getenv("PROMPT_VERSION", "support-v1"))
@@ -151,6 +150,7 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
                 answer, trajectory = _run_openai_agent(message, request_id)
                 task_completed = bool(answer.strip())
 
+        span.set_attribute("agent.tool.calls", sum("tool" in step for step in trajectory))
         span.set_attribute("agent.trajectory.length", len(trajectory))
         span.set_attribute("agent.task.completed", task_completed)
 
@@ -168,7 +168,7 @@ def run_agent(message: str, scenario: str | None = None, request_id: str = "") -
     ESTIMATED_COST.observe(estimated_cost)
     TASKS.labels(completed=str(task_completed).lower()).inc()
 
-    context = trace.get_current_span().get_span_context()
+    context = span.get_span_context()
     return {
         "answer": answer,
         "trajectory": trajectory,
