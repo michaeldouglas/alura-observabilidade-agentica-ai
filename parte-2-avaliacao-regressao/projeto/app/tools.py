@@ -1,6 +1,21 @@
+import time
+from contextvars import ContextVar
+
 from opentelemetry import trace
 
+from .metrics import TOOL_CALLS, TOOL_DURATION
 from .telemetry import tracer
+
+
+_scenario: ContextVar[str | None] = ContextVar("agent_scenario", default=None)
+
+
+def set_scenario(scenario: str | None):
+    return _scenario.set(scenario)
+
+
+def reset_scenario(token) -> None:
+    _scenario.reset(token)
 
 
 ORDERS = {
@@ -16,20 +31,28 @@ ARTICLES = {
 
 
 def _record_tool(name: str, arguments: dict, operation):
+    started_at = time.perf_counter()
     with tracer.start_as_current_span(f"tool.{name}") as span:
         span.set_attribute("agent.tool.name", name)
         span.set_attribute("agent.tool.arguments", str(arguments))
         span.add_event("tool.started")
         try:
+            if _scenario.get() == "lentidao_ferramenta" and name == "buscar_artigo":
+                span.add_event("demo.injected_latency")
+                time.sleep(2.5)
             result = operation()
             span.set_attribute("agent.tool.status", "ok")
             span.add_event("tool.completed", {"tool.result": str(result)})
+            TOOL_CALLS.labels(tool=name, status="ok").inc()
             return result
         except Exception as error:
             span.set_attribute("agent.tool.status", "error")
             span.record_exception(error)
             span.set_status(trace.Status(trace.StatusCode.ERROR, str(error)))
+            TOOL_CALLS.labels(tool=name, status="error").inc()
             raise
+        finally:
+            TOOL_DURATION.labels(tool=name).observe(time.perf_counter() - started_at)
 
 
 def buscar_artigo(termo: str) -> dict:

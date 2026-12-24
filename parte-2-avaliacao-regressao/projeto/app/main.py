@@ -1,10 +1,13 @@
 from uuid import uuid4
+import time
 
 from fastapi import FastAPI, HTTPException
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from pydantic import BaseModel, Field
+from prometheus_client import make_asgi_app
 
 from .agent import run_agent
+from .metrics import REQUESTS, REQUEST_DURATION
 from .telemetry import tracer
 
 
@@ -15,6 +18,25 @@ class ChatRequest(BaseModel):
 
 app = FastAPI(title="Agente de suporte — laboratório de observabilidade")
 FastAPIInstrumentor.instrument_app(app)
+app.mount("/metrics", make_asgi_app())
+
+
+@app.middleware("http")
+async def record_request_metrics(request, call_next):
+    if request.url.path in {"/health", "/metrics"}:
+        return await call_next(request)
+
+    started_at = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        REQUESTS.labels(status_class="5xx").inc()
+        REQUEST_DURATION.observe(time.perf_counter() - started_at)
+        raise
+
+    REQUESTS.labels(status_class=f"{response.status_code // 100}xx").inc()
+    REQUEST_DURATION.observe(time.perf_counter() - started_at)
+    return response
 
 
 @app.get("/health")
